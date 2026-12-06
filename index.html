@@ -1,0 +1,2476 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KasToko Cloud - Keuangan Harian & Manajemen Giro/Cek</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Print Styles for clean PDF Export */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printArea, #printArea * {
+        visibility: visible;
+      }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 16px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- =====================================================================
+       AUTH / STORE ACCOUNT SCREEN (1 AKUN = 1 NAMA TOKO, MULTI-DEVICE)
+       ===================================================================== -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-100">
+      <div class="bg-indigo-600 p-6 text-white text-center relative overflow-hidden">
+        <div class="w-14 h-14 bg-white/15 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/20">
+          <i data-lucide="store" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">KasToko Cloud</h1>
+        <p class="text-indigo-100 text-xs mt-1">Catatan Keuangan Harian & Giro/Cek Real-Time</p>
+      </div>
+
+      <div class="p-6">
+        <!-- Auth Mode Tabs -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-6">
+          <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition">
+            Masuk Toko
+          </button>
+          <button type="button" id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Buat Akun Toko
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" onsubmit="handleStoreLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">ID Akun Toko / Username</label>
+            <div class="relative">
+              <i data-lucide="at-sign" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="loginStoreId" required placeholder="contoh: toko-berkah-jaya" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Gunakan ID Akun Toko yang sama di HP maupun Laptop untuk sinkronisasi otomatis.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Kata Sandi Akun Toko</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="password" id="loginPassword" required placeholder="Masukkan kata sandi toko" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <button type="submit" id="btnLoginSubmit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Masuk ke Ruang Toko</span>
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" onsubmit="handleStoreRegister(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Nama Toko</label>
+            <div class="relative">
+              <i data-lucide="store" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="regStoreName" required placeholder="Contoh: UD. Sumber Rejeki" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">ID Akun Unik (Untuk Login Multi-Device)</label>
+            <div class="relative">
+              <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="regStoreId" required placeholder="contoh: sumber-rejeki (tanpa spasi)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">1 ID Akun = 1 Ruang Cloud Toko terisolasi sepenuhnya.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Kata Sandi Akun Toko</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="password" id="regPassword" required minlength="4" placeholder="Minimal 4 karakter" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">PIN / Password Owner (Kunci Aksi Sensitif)</label>
+            <div class="relative">
+              <i data-lucide="shield-check" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="password" id="regOwnerPin" required minlength="4" placeholder="Password khusus Owner (hapus/cairkan giro)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <button type="submit" id="btnRegisterSubmit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Daftarkan Ruang Toko Baru</span>
+          </button>
+        </form>
+
+        <!-- Saved Accounts Quick Switcher (Device Session Helper) -->
+        <div id="recentAccountsBox" class="mt-6 pt-4 border-t border-slate-100 hidden">
+          <p class="text-xs font-semibold text-slate-500 mb-2">Akun Toko Terakhir di Perangkat Ini:</p>
+          <div id="recentAccountsList" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN APPLICATION WORKSPACE (ISOLATED PER STORE ACCOUNT)
+       ===================================================================== -->
+  <div id="appWorkspace" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <!-- Store Identity (Logo + Store Name) -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="headerLogoContainer" class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg overflow-hidden shrink-0 border border-slate-200 shadow-sm">
+            <i data-lucide="store" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="headerStoreName" class="font-bold text-slate-900 text-sm sm:text-base truncate">Nama Toko</h1>
+              <span id="headerStoreIdBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                @id-toko
+              </span>
+            </div>
+            <p id="headerStoreDesc" class="text-xs text-slate-500 truncate">Catatan Keuangan & Giro Cloud</p>
+          </div>
+        </div>
+
+        <!-- Right Status & Actions -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <!-- Real-Time Sync Indicator -->
+          <div id="syncStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="hidden md:inline">Cloud Real-Time</span>
+          </div>
+
+          <!-- Voice Alert Sound Toggle Button -->
+          <button type="button" onclick="toggleSoundAlert()" id="soundAlertToggleBtn" title="Suara Peringatan Aktif (Klik untuk Bisu/Aktifkan)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">
+            <i id="soundAlertIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+            <span id="soundAlertLabel" class="hidden lg:inline">Suara Aktif</span>
+          </button>
+
+          <!-- Owner Lock Toggle Button -->
+          <button onclick="toggleOwnerMode()" id="ownerModeBtn" title="Status Hak Akses Toko" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition shadow-2xs">
+            <i id="ownerLockIcon" data-lucide="user-check" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span id="ownerLockText">MODE KARYAWAN (Terbatas)</span>
+          </button>
+
+          <!-- Logout / Switch Store -->
+          <button onclick="handleLogoutStore()" title="Ganti Akun / Keluar Toko" class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="bg-slate-50/80 border-t border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar gap-1 py-1.5">
+          <button onclick="switchMainTab('dashboard')" id="nav-dashboard" class="nav-tab active flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-indigo-600 text-white shadow-sm transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Ringkasan</span>
+          </button>
+          <button onclick="switchMainTab('transactions')" id="nav-transactions" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:bg-white hover:text-slate-900 transition">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span>Keuangan Harian</span>
+          </button>
+          <button onclick="switchMainTab('giro')" id="nav-giro" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:bg-white hover:text-slate-900 transition">
+            <i data-lucide="landmark" class="w-4 h-4"></i>
+            <span>Giro & Cek</span>
+            <span id="giroDueBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full">0</span>
+          </button>
+          <button onclick="switchMainTab('reports')" id="nav-reports" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:bg-white hover:text-slate-900 transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Laporan & PDF</span>
+            <i id="lockBadge-reports" data-lucide="lock" class="w-3.5 h-3.5 text-amber-600"></i>
+          </button>
+          <button onclick="switchMainTab('settings')" id="nav-settings" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:bg-white hover:text-slate-900 transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            <span>Pengaturan Toko</span>
+            <i id="lockBadge-settings" data-lucide="lock" class="w-3.5 h-3.5 text-amber-600"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Role Status Banner (Clear Visual Indicator for Staff vs Owner) -->
+    <div id="roleStatusBanner" class="bg-amber-50/90 border-b border-amber-200/80 px-4 py-2 no-print">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-amber-900">
+          <i data-lucide="shield" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span id="roleBannerText"><strong>Mode Karyawan Aktif:</strong> Anda hanya dapat mencatat transaksi baru & melihat daftar input <strong>Hari Ini</strong> (kesempatan edit koreksi 15 menit setelah upload). Rekap omset & riwayat lama dikunci khusus Owner.</span>
+        </div>
+        <button id="roleBannerActionBtn" onclick="toggleOwnerMode()" class="self-start sm:self-auto px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg text-[11px] transition shrink-0">
+          Buka Mode Owner
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ===============================================================
+           TAB 1: DASHBOARD RINGKASAN
+           =============================================================== -->
+      <section id="section-dashboard" class="space-y-6">
+        <!-- Date & Category Filter Bar -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div id="dashboardFilterControls" class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">Filter Periode:</span>
+            <input type="date" id="filterStartDate" onchange="applyDashboardFilters()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <span class="text-slate-400 text-xs">s/d</span>
+            <input type="date" id="filterEndDate" onchange="applyDashboardFilters()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <select id="filterCategory" onchange="applyDashboardFilters()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="ALL">Semua Kategori</option>
+              <option value="Penjualan">Penjualan</option>
+              <option value="Pelunasan Piutang">Pelunasan Piutang</option>
+              <option value="Belanja Bahan">Belanja Bahan</option>
+              <option value="Operasional">Operasional</option>
+              <option value="Gaji">Gaji Karyawan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+            <button onclick="resetFilters()" class="px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
+              Reset Filter
+            </button>
+          </div>
+          <!-- Locked Filter Notice for Staff Mode -->
+          <div id="staffFilterLockedNotice" class="hidden flex items-center gap-2 px-3 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs border border-slate-200">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+            <span>Filter Bulanan & Riwayat Lama terkunci (<button type="button" onclick="toggleOwnerMode()" class="text-indigo-600 font-bold hover:underline">Khusus Owner</button>)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openTransactionModal()" class="flex-1 sm:flex-none px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Catat Kas</span>
+            </button>
+            <button onclick="openGiroModal()" class="flex-1 sm:flex-none px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Catat Giro</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Giro Due Date Alert Banner -->
+        <div id="giroAlertBanner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+          <div class="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-sm font-bold text-amber-900">Peringatan Jatuh Tempo Giro / Cek!</h3>
+            <p id="giroAlertText" class="text-xs text-amber-800 mt-0.5"></p>
+          </div>
+          <button onclick="switchMainTab('giro')" class="px-3 py-1.5 bg-amber-600 text-white text-xs font-semibold rounded-xl hover:bg-amber-700 transition shrink-0">
+            Cek Giro
+          </button>
+        </div>
+
+        <!-- Primary KPI Cards (Kas) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-slate-500 uppercase">Saldo Awal Toko</span>
+              <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                <i data-lucide="vault" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpiInitialBalance" class="text-xl font-extrabold text-slate-900">Rp 0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Modal dasar kas toko</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-emerald-600 uppercase">Total Pemasukan</span>
+              <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="trending-up" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpiTotalIncome" class="text-xl font-extrabold text-emerald-600">Rp 0</p>
+            <p id="kpiIncomeCount" class="text-[11px] text-slate-400 mt-1">0 transaksi masuk</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-rose-600 uppercase">Total Pengeluaran</span>
+              <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="trending-down" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpiTotalExpense" class="text-xl font-extrabold text-rose-600">Rp 0</p>
+            <p id="kpiExpenseCount" class="text-[11px] text-slate-400 mt-1">0 transaksi keluar</p>
+          </div>
+
+          <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 p-5 rounded-2xl text-white shadow-md shadow-indigo-100">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-indigo-100 uppercase">Saldo Kas Bersih</span>
+              <div class="w-8 h-8 rounded-xl bg-white/15 text-white flex items-center justify-center">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpiNetBalance" class="text-xl font-extrabold">Rp 0</p>
+            <p class="text-[11px] text-indigo-200 mt-1">Saldo Awal + Masuk - Keluar</p>
+          </div>
+        </div>
+
+        <!-- Secondary KPI Cards (Giro / Cek Pending) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg mb-2">
+                <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> Giro Masuk (Belum Cair)
+              </span>
+              <p id="kpiGiroInPending" class="text-2xl font-extrabold text-slate-900">Rp 0</p>
+              <p id="kpiGiroInCount" class="text-xs text-slate-500 mt-1">0 lembar giro piutang menunggu kliring</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+              <i data-lucide="file-check-2" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg mb-2">
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Giro Keluar (Belum Cair)
+              </span>
+              <p id="kpiGiroOutPending" class="text-2xl font-extrabold text-slate-900">Rp 0</p>
+              <p id="kpiGiroOutCount" class="text-xs text-slate-500 mt-1">0 lembar giro pembayaran supplier</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+              <i data-lucide="landmark" class="w-6 h-6"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity Preview -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Recent Transactions -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 id="dashboardRecentTxTitle" class="font-bold text-slate-800 text-sm">Transaksi Kas Hari Ini</h3>
+              <button onclick="switchMainTab('transactions')" class="text-xs font-semibold text-indigo-600 hover:underline">Lihat / Edit Hari Ini</button>
+            </div>
+            <div id="dashboardRecentTx" class="divide-y divide-slate-100">
+              <p class="p-6 text-center text-xs text-slate-400">Belum ada data transaksi.</p>
+            </div>
+          </div>
+
+          <!-- Upcoming Giros -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-sm">Giro / Cek Mendekati Jatuh Tempo</h3>
+              <button onclick="switchMainTab('giro')" class="text-xs font-semibold text-indigo-600 hover:underline">Kelola / Edit Giro</button>
+            </div>
+            <div id="dashboardUpcomingGiro" class="divide-y divide-slate-100">
+              <p class="p-6 text-center text-xs text-slate-400">Belum ada data giro aktif.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 2: CATATAN KEUANGAN HARIAN
+           =============================================================== -->
+      <section id="section-transactions" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">Catatan Keuangan Harian</h2>
+              <span id="txScopeBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">Hanya Hari Ini</span>
+            </div>
+            <p id="txSubtitleText" class="text-xs text-slate-500">Mode Karyawan: Hanya menampilkan input tanggal hari ini. Buka Mode Owner untuk melihat riwayat penuh.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="txOwnerFilterGroup" class="hidden flex flex-wrap items-center gap-2">
+              <input type="text" id="searchTxInput" oninput="renderTransactionsTable()" placeholder="Cari keterangan / kategori..." class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+              <select id="filterTxType" onchange="renderTransactionsTable()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="ALL">Semua Jenis</option>
+                <option value="IN">Pemasukan (+)</option>
+                <option value="OUT">Pengeluaran (-)</option>
+              </select>
+            </div>
+            <button onclick="openTransactionModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Transaksi</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="py-3.5 px-4">Tanggal</th>
+                  <th class="py-3.5 px-4">Jenis</th>
+                  <th class="py-3.5 px-4">Kategori</th>
+                  <th class="py-3.5 px-4">Keterangan</th>
+                  <th class="py-3.5 px-4 text-right">Nominal</th>
+                  <th class="py-3.5 px-4 text-center">Bukti Nota</th>
+                  <th class="py-3.5 px-4 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsTableBody" class="divide-y divide-slate-100 text-xs">
+                <tr>
+                  <td colspan="7" class="py-8 text-center text-slate-400">Memuat data transaksi...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 3: MANAJEMEN GIRO & CEK
+           =============================================================== -->
+      <section id="section-giro" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">Manajemen Giro & Cek</h2>
+              <span id="giroScopeBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">Input Hari Ini</span>
+            </div>
+            <p id="giroSubtitleText" class="text-xs text-slate-500">Karyawan dapat mencatat giro/cek baru. Pencairan (kliring) & riwayat lama dikunci khusus Owner.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="giroOwnerFilterGroup" class="hidden flex flex-wrap items-center gap-2">
+              <select id="filterGiroStatus" onchange="renderGiroTable()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="ALL">Semua Status</option>
+                <option value="PENDING">Pending (Belum Cair)</option>
+                <option value="CLEARED">Cair / Kliring</option>
+                <option value="REJECTED">Tolak / Batal</option>
+              </select>
+              <select id="filterGiroType" onchange="renderGiroTable()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="ALL">Giro Masuk & Keluar</option>
+                <option value="IN">Giro Masuk</option>
+                <option value="OUT">Giro Keluar</option>
+              </select>
+            </div>
+            <button onclick="openGiroModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Catat Giro / Cek</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Giro Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="py-3.5 px-4">No. Giro & Bank</th>
+                  <th class="py-3.5 px-4">Jenis & Pihak Terkait</th>
+                  <th class="py-3.5 px-4">Tgl Terbit / Jatuh Tempo</th>
+                  <th class="py-3.5 px-4 text-right">Nominal</th>
+                  <th class="py-3.5 px-4 text-center">Status</th>
+                  <th class="py-3.5 px-4 text-center">Foto</th>
+                  <th class="py-3.5 px-4 text-center">Aksi Kliring</th>
+                </tr>
+              </thead>
+              <tbody id="giroTableBody" class="divide-y divide-slate-100 text-xs">
+                <tr>
+                  <td colspan="7" class="py-8 text-center text-slate-400">Memuat data giro...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 4: LAPORAN & EKSPOR PDF / CSV
+           =============================================================== -->
+      <section id="section-reports" class="hidden space-y-5">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Laporan Keuangan & Daftar Giro</h2>
+            <p class="text-xs text-slate-500">Cetak PDF resmi lengkap dengan kop nama & logo toko, atau unduh file CSV/Excel.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="includeReceiptImagesCheck" onchange="renderReportPreview()" class="rounded text-indigo-600" />
+              <span>Sertakan Lampiran Foto Nota</span>
+            </label>
+            <button onclick="exportToCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Ekspor CSV / Excel</span>
+            </button>
+            <button onclick="window.print()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Cetak / Simpan PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Printable Report Paper -->
+        <div id="printArea" class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+          <!-- Report Letterhead -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-slate-800">
+            <div class="flex items-center gap-4">
+              <div id="reportLogoBox" class="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                <i data-lucide="store" class="w-8 h-8 text-slate-400"></i>
+              </div>
+              <div>
+                <h1 id="reportStoreName" class="text-xl font-extrabold text-slate-900 uppercase tracking-tight">NAMA TOKO</h1>
+                <p id="reportStoreAddress" class="text-xs text-slate-600 mt-0.5">Alamat & Deskripsi Toko</p>
+                <p id="reportStorePhone" class="text-xs text-slate-500 mt-0.5"></p>
+              </div>
+            </div>
+            <div class="sm:text-right">
+              <span class="inline-block px-3 py-1 bg-slate-900 text-white text-xs font-bold rounded-lg uppercase tracking-wider">Laporan Keuangan & Giro</span>
+              <p id="reportPeriodText" class="text-xs text-slate-600 mt-2 font-medium">Periode: Semua Waktu</p>
+              <p id="reportPrintedAt" class="text-[11px] text-slate-400 mt-0.5">Dicetak pada: -</p>
+            </div>
+          </div>
+
+          <!-- Summary Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div>
+              <p class="text-[11px] text-slate-500 font-semibold">Saldo Awal</p>
+              <p id="repInitial" class="text-sm font-bold text-slate-900 mt-0.5">Rp 0</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-500 font-semibold">Total Pemasukan</p>
+              <p id="repIncome" class="text-sm font-bold text-emerald-600 mt-0.5">Rp 0</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-500 font-semibold">Total Pengeluaran</p>
+              <p id="repExpense" class="text-sm font-bold text-rose-600 mt-0.5">Rp 0</p>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-500 font-semibold">Saldo Kas Akhir</p>
+              <p id="repBalance" class="text-sm font-extrabold text-indigo-700 mt-0.5">Rp 0</p>
+            </div>
+          </div>
+
+          <!-- Report Transactions Section -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-3 uppercase tracking-wider">I. Rincian Catatan Keuangan Harian</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Kategori</th>
+                    <th class="py-2.5 px-3">Keterangan</th>
+                    <th class="py-2.5 px-3 text-right">Masuk (Rp)</th>
+                    <th class="py-2.5 px-3 text-right">Keluar (Rp)</th>
+                  </tr>
+                </thead>
+                <tbody id="reportTxBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Report Giro Section -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-3 uppercase tracking-wider">II. Daftar Giro & Cek</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                    <th class="py-2.5 px-3">No. Giro / Bank</th>
+                    <th class="py-2.5 px-3">Jenis</th>
+                    <th class="py-2.5 px-3">Pihak Terkait</th>
+                    <th class="py-2.5 px-3">Jatuh Tempo</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3 text-right">Nominal (Rp)</th>
+                  </tr>
+                </thead>
+                <tbody id="reportGiroBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Optional Photo Attachments Grid -->
+          <div id="reportAttachmentsSection" class="hidden pt-4 border-t border-slate-200">
+            <h3 class="text-sm font-bold text-slate-800 mb-3 uppercase tracking-wider">III. Lampiran Bukti Nota & Fisik Giro</h3>
+            <div id="reportAttachmentsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           TAB 5: PENGATURAN & KUSTOMISASI TOKO (OWNER PROTECTED)
+           =============================================================== -->
+      <section id="section-settings" class="hidden max-w-3xl mx-auto space-y-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Profil & Kustomisasi Toko</h2>
+              <p class="text-xs text-slate-500">Perubahan nama toko, logo, dan saldo awal otomatis tersinkron ke semua perangkat.</p>
+            </div>
+            <span class="px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-lg border border-indigo-100">
+              Ruang Cloud Terisolasi
+            </span>
+          </div>
+
+          <form onsubmit="handleSaveStoreSettings(event)" class="space-y-5">
+            <!-- Logo Upload & Preview -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+              <div id="settingsLogoPreview" class="w-20 h-20 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                <i data-lucide="image" class="w-8 h-8 text-slate-300"></i>
+              </div>
+              <div class="space-y-2 flex-1">
+                <label class="block text-xs font-bold text-slate-700 uppercase">Logo Toko (Tampil di Header & Laporan PDF)</label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer transition shadow-sm">
+                    <span>Pilih / Upload Logo</span>
+                    <input type="file" id="storeLogoInput" accept="image/*" onchange="handleLogoFileSelect(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="removeStoreLogo()" class="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                    Hapus Logo
+                  </button>
+                </div>
+                <p class="text-[11px] text-slate-400">Otomatis dikompresi agar ringan & cepat dimuat di semua device.</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Toko *</label>
+                <input type="text" id="setStoreName" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Telepon / WhatsApp Toko</label>
+                <input type="text" id="setStorePhone" placeholder="0812-xxxx-xxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat / Slogan / Deskripsi Toko</label>
+              <textarea id="setStoreAddress" rows="2" placeholder="Jl. Raya Utama No. 123, Jakarta" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Saldo Awal Kas Toko (Rp)</label>
+                <input type="number" id="setInitialBalance" min="0" step="100" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none" />
+                <p class="text-[11px] text-slate-400 mt-1">Saldo dasar sebelum transaksi dicatat.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Ubah Password / PIN Owner Baru</label>
+                <input type="password" id="setNewOwnerPin" placeholder="Kosongkan jika tidak diubah" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none" />
+                <p class="text-[11px] text-slate-400 mt-1">Password Owner terpisah khusus untuk toko ini.</p>
+              </div>
+            </div>
+
+            <div class="pt-4 flex justify-end">
+              <button type="submit" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-100 flex items-center gap-2 transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Pengaturan Toko</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: TAMBAH / EDIT TRANSAKSI KEUANGAN HARIAN
+       ===================================================================== -->
+  <div id="transactionModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="txModalTitle" class="font-bold text-slate-900 text-base">Catat Transaksi Kas</h3>
+        <button onclick="closeTransactionModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveTransaction(event)" class="p-6 space-y-4">
+        <input type="hidden" id="txId" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Transaksi *</label>
+            <select id="txType" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="IN">Pemasukan (+)</option>
+              <option value="OUT">Pengeluaran (-)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+            <input type="date" id="txDate" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori *</label>
+            <select id="txCategory" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="Penjualan">Penjualan</option>
+              <option value="Pelunasan Piutang">Pelunasan Piutang</option>
+              <option value="Belanja Bahan">Belanja Bahan</option>
+              <option value="Operasional">Operasional</option>
+              <option value="Gaji">Gaji Karyawan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp) *</label>
+            <input type="number" id="txAmount" required min="1" placeholder="Contoh: 150000" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Uraian *</label>
+          <input type="text" id="txDescription" required placeholder="Contoh: Penjualan tunai shift pagi / Beli plastik" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Foto Nota / Bukti Struk (Opsional)</label>
+          <input type="file" id="txImageInput" accept="image/*" onchange="handleReceiptImageSelect(event, 'tx')" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+          <div id="txImagePreviewBox" class="hidden mt-2 relative inline-block">
+            <img id="txImagePreview" src="" alt="Preview Nota" class="h-24 rounded-xl border border-slate-200 object-cover" />
+            <button type="button" onclick="clearModalImage('tx')" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full p-1 shadow">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeTransactionModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+          <button type="submit" id="btnSaveTx" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: TAMBAH / EDIT GIRO & CEK
+       ===================================================================== -->
+  <div id="giroModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="giroModalTitle" class="font-bold text-slate-900 text-base">Catat Warkat Giro / Cek</h3>
+        <button onclick="closeGiroModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleSaveGiro(event)" class="p-6 space-y-4">
+        <input type="hidden" id="giroId" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Giro / Cek *</label>
+            <select id="giroType" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="IN">Giro Masuk (Dari Customer)</option>
+              <option value="OUT">Giro Keluar (Ke Supplier)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Giro / Cek *</label>
+            <input type="text" id="giroNumber" required placeholder="Contoh: BG-882910" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Bank Penerbit *</label>
+            <input type="text" id="giroBank" required placeholder="BCA / Mandiri / BRI" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp) *</label>
+            <input type="number" id="giroAmount" required min="1" placeholder="5000000" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Pihak Terkait (Customer / Supplier) *</label>
+          <input type="text" id="giroParty" required placeholder="Nama PT / Toko / Perorangan" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Terbit *</label>
+            <input type="date" id="giroIssueDate" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Jatuh Tempo *</label>
+            <input type="date" id="giroDueDate" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Foto Fisik Giro / Cek (Opsional)</label>
+          <input type="file" id="giroImageInput" accept="image/*" onchange="handleReceiptImageSelect(event, 'giro')" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200" />
+          <div id="giroImagePreviewBox" class="hidden mt-2 relative inline-block">
+            <img id="giroImagePreview" src="" alt="Preview Giro" class="h-24 rounded-xl border border-slate-200 object-cover" />
+            <button type="button" onclick="clearModalImage('giro')" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full p-1 shadow">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeGiroModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+          <button type="submit" id="btnSaveGiro" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-sm">Simpan Giro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: VERIFIKASI PASSWORD OWNER (UNTUK AKSI SENSITIF)
+       ===================================================================== -->
+  <div id="ownerPinModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-100 p-6">
+      <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="shield-alert" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-center font-bold text-slate-900 text-base">Verifikasi Password Owner</h3>
+      <p id="ownerPinReason" class="text-center text-xs text-slate-500 mt-1 mb-4">Masukkan Password Owner toko ini untuk melanjutkan aksi sensitif.</p>
+
+      <form onsubmit="submitOwnerPinVerification(event)" class="space-y-4">
+        <input type="password" id="verifyOwnerPinInput" required placeholder="Password Owner Toko" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-center text-sm font-bold tracking-widest focus:ring-2 focus:ring-amber-500 outline-none" />
+        <div class="flex gap-2">
+          <button type="button" onclick="closeOwnerPinModal()" class="flex-1 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-sm">Buka Kunci</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: KONFIRMASI KLIRING / PENCAIRAN GIRO
+       ===================================================================== -->
+  <div id="giroClearModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 p-6">
+      <h3 class="font-bold text-slate-900 text-base">Konfirmasi Pencairan (Kliring) Giro</h3>
+      <p id="giroClearInfo" class="text-xs text-slate-600 mt-1 mb-4"></p>
+
+      <div class="p-3.5 bg-indigo-50 border border-indigo-100 rounded-xl mb-4">
+        <label class="flex items-start gap-2.5 cursor-pointer">
+          <input type="checkbox" id="autoRecordCashCheck" checked class="mt-0.5 rounded text-indigo-600" />
+          <span class="text-xs text-indigo-950 font-medium">
+            Catat otomatis ke <strong>Catatan Keuangan Harian</strong> (Kas Masuk / Kas Keluar) pada tanggal pencairan hari ini.
+          </span>
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeGiroClearModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+        <button type="button" onclick="confirmGiroClear()" class="px-5 py-2.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm">
+          Ya, Cairkan Giro Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: PREVIEW FOTO BUKTI / STRUK FULLSCREEN
+       ===================================================================== -->
+  <div id="imagePreviewModal" onclick="closeImagePreviewModal()" class="fixed inset-0 z-50 hidden bg-slate-900/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h4 id="previewModalCaption" class="text-xs font-bold text-slate-800 truncate">Lampiran Bukti</h4>
+        <button onclick="closeImagePreviewModal()" class="p-1 text-slate-500 hover:text-slate-900 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-950 flex items-center justify-center max-h-[75vh] overflow-auto">
+        <img id="previewModalImg" src="" alt="Bukti" class="max-w-full max-h-[70vh] rounded-lg object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 6: PERINGATAN CEK ULANG SEBELUM UPLOAD / SIMPAN KE CLOUD
+       ===================================================================== -->
+  <div id="doubleCheckUploadModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border-2 border-amber-400 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
+      <!-- Warning Top Banner -->
+      <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 p-4 text-white flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0 animate-bounce">
+          <i data-lucide="alert-triangle" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <span class="inline-block px-2 py-0.5 bg-black/20 rounded text-[10px] font-extrabold uppercase tracking-wider mb-0.5">Konfirmasi Wajib</span>
+          <h3 class="font-extrabold text-sm sm:text-base leading-tight">PERINGATAN: CEK ULANG DATA SEBELUM DI-UPLOAD!</h3>
+        </div>
+      </div>
+
+      <!-- Review Summary Body -->
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
+          <div class="flex items-center gap-2 text-xs text-amber-900 font-medium">
+            <i data-lucide="volume-2" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            <span>Pastikan nominal, tanggal & keterangan sudah tepat.</span>
+          </div>
+          <button type="button" onclick="playDoubleCheckWarningSound(true)" class="px-2.5 py-1 bg-amber-200/80 hover:bg-amber-300 text-amber-950 rounded-lg text-[11px] font-bold shrink-0 transition">
+            Ulangi Suara
+          </button>
+        </div>
+
+        <div id="doubleCheckSummaryBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs">
+          <!-- Populated dynamically before upload -->
+        </div>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          <i data-lucide="info" class="w-3.5 h-3.5 inline text-indigo-500 mr-0.5"></i>
+          Jika terlanjur di-upload dan ada salah ketik, karyawan masih diberi waktu <strong>15 menit</strong> untuk melakukan edit koreksi.
+        </p>
+
+        <div class="pt-2 flex flex-col sm:flex-row gap-2">
+          <button type="button" onclick="closeDoubleCheckModal()" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Periksa Kembali (Batal)</span>
+          </button>
+          <button type="button" id="btnConfirmFinalUpload" onclick="confirmFinalCloudUpload()" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md shadow-emerald-200 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+            <span>Ya, Data Benar & Upload</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       FIREBASE & APPLICATION LOGIC (REAL-TIME MULTI-DEVICE & MULTI-STORE)
+       ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      addDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Environment Firebase Setup
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'kastoko-cloud-default';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let app, auth, db;
+    let currentUser = null;
+
+    // Application State
+    let activeStoreId = null;
+    let storeProfile = null;
+    let transactions = [];
+    let giros = [];
+
+    // Real-Time Unsubscribe Handlers (Cleanly detached on store switch)
+    let unsubProfile = null;
+    let unsubTx = null;
+    let unsubGiro = null;
+
+    // Security & Modal Temp State
+    let isOwnerUnlocked = false;
+    let pendingOwnerCallback = null;
+    let tempTxImageBase64 = "";
+    let tempGiroImageBase64 = "";
+    let tempStoreLogoBase64 = "";
+    let pendingClearGiroId = null;
+
+    // Sound Alert & Pre-Upload Confirmation State
+    let isSoundAlertEnabled = true;
+    let pendingUploadTask = null;
+    const STAFF_EDIT_GRACE_MINUTES = 15;
+
+    // Initialize Icons & Default Dates
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('txDate').value = today;
+      document.getElementById('giroIssueDate').value = today;
+      document.getElementById('giroDueDate').value = today;
+      renderRecentAccounts();
+
+      // Refresh countdown badges every 20 seconds when in Staff Mode
+      setInterval(() => {
+        if (activeStoreId && !isOwnerUnlocked) {
+          renderTransactionsTable();
+          renderGiroTable();
+        }
+      }, 20000);
+    });
+
+    // =========================================================================
+    // AUDIO ALERT & INDONESIAN VOICE WARNING (WEB AUDIO API + SPEECH SYNTHESIS)
+    // =========================================================================
+    window.toggleSoundAlert = function() {
+      isSoundAlertEnabled = !isSoundAlertEnabled;
+      const btn = document.getElementById('soundAlertToggleBtn');
+      const icon = document.getElementById('soundAlertIcon');
+      const label = document.getElementById('soundAlertLabel');
+
+      if (isSoundAlertEnabled) {
+        btn.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition";
+        icon.setAttribute('data-lucide', 'volume-2');
+        label.textContent = "Suara Aktif";
+        showToast("Suara peringatan cek ulang diaktifkan.", "info");
+      } else {
+        btn.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200 transition";
+        icon.setAttribute('data-lucide', 'volume-x');
+        label.textContent = "Suara Bisu";
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        showToast("Suara peringatan dibisukan.", "info");
+      }
+      lucide.createIcons();
+    };
+
+    window.playDoubleCheckWarningSound = function(forcePlay = false) {
+      if (!isSoundAlertEnabled && !forcePlay) return;
+
+      // 1. Play Two-Tone Attention Chime via Web Audio API (no external MP3 needed)
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+
+          const playTone = (freq, startTime, duration) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, startTime);
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.28, startTime + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+          };
+
+          playTone(660, now, 0.22);        // E5
+          playTone(880, now + 0.24, 0.35); // A5
+        }
+      } catch (err) {
+        console.warn("Web Audio API alert skipped:", err);
+      }
+
+      // 2. Speak Indonesian Warning via SpeechSynthesis TTS
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(
+            "Perhatian! Harap cek ulang nominal dan keterangan laporan Anda sebelum di-upload."
+          );
+          utterance.lang = 'id-ID';
+          utterance.rate = 0.98;
+          utterance.pitch = 1.05;
+
+          const voices = window.speechSynthesis.getVoices();
+          const idVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('id'));
+          if (idVoice) utterance.voice = idVoice;
+
+          setTimeout(() => {
+            window.speechSynthesis.speak(utterance);
+          }, 450);
+        }
+      } catch (err) {
+        console.warn("SpeechSynthesis skipped:", err);
+      }
+    };
+
+    // =========================================================================
+    // STAFF GRACE PERIOD EDIT CHECK (15 MINUTES AFTER UPLOAD TODAY)
+    // =========================================================================
+    function getStaffEditStatus(item, itemDateField) {
+      if (isOwnerUnlocked) {
+        return { canEdit: true, remainingMinutes: 999 };
+      }
+      const todayStr = getTodayDateString();
+      const isToday = item[itemDateField] === todayStr || (item.createdAt || '').startsWith(todayStr);
+      if (!isToday || !item.createdAt) {
+        return { canEdit: false, remainingMinutes: 0 };
+      }
+      const createdMs = new Date(item.createdAt).getTime();
+      if (Number.isNaN(createdMs)) {
+        return { canEdit: false, remainingMinutes: 0 };
+      }
+      const elapsedMinutes = (Date.now() - createdMs) / (1000 * 60);
+      const remaining = Math.ceil(STAFF_EDIT_GRACE_MINUTES - elapsedMinutes);
+      return {
+        canEdit: remaining > 0,
+        remainingMinutes: Math.max(0, remaining)
+      };
+    }
+
+    function formatTimeHHMM(isoString) {
+      try {
+        const d = isoString ? new Date(isoString) : new Date();
+        return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      } catch (_) {
+        return '';
+      }
+    }
+
+    // Initialize Firebase Auth First (Mandatory Rule 3)
+    async function initFirebase() {
+      if (!firebaseConfig) {
+        showToast("Konfigurasi Cloud tidak ditemukan.", "error");
+        return false;
+      }
+      if (!app) {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+      }
+      if (!currentUser) {
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+        } catch (err) {
+          console.error("Auth Error:", err);
+          showToast("Gagal terhubung ke layanan autentikasi cloud.", "error");
+          return false;
+        }
+      }
+      return true;
+    }
+
+    // Simple SHA-256 Hash Helper for Passwords/PINs
+    async function hashSecret(text) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text.trim());
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Sanitize Store ID slug
+    function normalizeStoreId(raw) {
+      return raw.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/-+/g, '-');
+    }
+
+    // Firestore Path Helpers (Strict Rule 1: /artifacts/{appId}/public/data/{collectionName})
+    // Each Store Account has an isolated namespace prefix `store_{storeId}_` inside public/data
+    // so multiple devices logging into the same Store Account share exact real-time sync,
+    // while different Store Accounts are completely isolated from one another!
+    function getStoreProfileDocRef(storeId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'store_accounts', storeId);
+    }
+    function getStoreTransactionsColRef(storeId) {
+      return collection(db, 'artifacts', appId, 'public', 'data', `store_${storeId}_transactions`);
+    }
+    function getStoreGirosColRef(storeId) {
+      return collection(db, 'artifacts', appId, 'public', 'data', `store_${storeId}_giros`);
+    }
+
+    // =========================================================================
+    // AUTHENTICATION: REGISTER & LOGIN STORE ACCOUNT (MULTI-DEVICE)
+    // =========================================================================
+    window.switchAuthTab = function(mode) {
+      const loginForm = document.getElementById('loginForm');
+      const regForm = document.getElementById('registerForm');
+      const tabLogin = document.getElementById('tabLoginBtn');
+      const tabReg = document.getElementById('tabRegisterBtn');
+
+      if (mode === 'login') {
+        loginForm.classList.remove('hidden');
+        regForm.classList.add('hidden');
+        tabLogin.className = "py-2 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition";
+        tabReg.className = "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      } else {
+        loginForm.classList.add('hidden');
+        regForm.classList.remove('hidden');
+        tabReg.className = "py-2 text-sm font-semibold rounded-lg bg-white text-emerald-600 shadow-sm transition";
+        tabLogin.className = "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      }
+    };
+
+    window.handleStoreRegister = async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnRegisterSubmit');
+      btn.disabled = true;
+      btn.innerHTML = `<span>Mendaftarkan Toko...</span>`;
+
+      try {
+        const ready = await initFirebase();
+        if (!ready || !currentUser) return;
+
+        const storeName = document.getElementById('regStoreName').value.trim();
+        const storeId = normalizeStoreId(document.getElementById('regStoreId').value);
+        const password = document.getElementById('regPassword').value;
+        const ownerPin = document.getElementById('regOwnerPin').value;
+
+        if (storeId.length < 3) {
+          showToast("ID Akun Toko minimal 3 karakter huruf/angka.", "error");
+          return;
+        }
+
+        const profileRef = getStoreProfileDocRef(storeId);
+        const existing = await getDoc(profileRef);
+
+        if (existing.exists()) {
+          showToast(`ID Toko "${storeId}" sudah terdaftar! Gunakan ID lain atau silakan Masuk.`, "error");
+          return;
+        }
+
+        const passwordHash = await hashSecret(password);
+        const ownerPinHash = await hashSecret(ownerPin);
+
+        const newProfile = {
+          storeId,
+          storeName,
+          address: "Alamat belum diatur",
+          phone: "",
+          logoBase64: "",
+          initialBalance: 0,
+          passwordHash,
+          ownerPinHash,
+          createdAt: new Date().toISOString()
+        };
+
+        await setDoc(profileRef, newProfile);
+        saveRecentAccount(storeId, storeName);
+        showToast(`Ruang Toko "${storeName}" berhasil dibuat!`, "success");
+        enterStoreWorkspace(storeId);
+      } catch (err) {
+        console.error(err);
+        showToast("Terjadi kesalahan saat mendaftarkan toko.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4"></i><span>Daftarkan Ruang Toko Baru</span>`;
+        lucide.createIcons();
+      }
+    };
+
+    window.handleStoreLogin = async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnLoginSubmit');
+      btn.disabled = true;
+      btn.innerHTML = `<span>Menghubungkan ke Cloud...</span>`;
+
+      try {
+        const ready = await initFirebase();
+        if (!ready || !currentUser) return;
+
+        const storeId = normalizeStoreId(document.getElementById('loginStoreId').value);
+        const password = document.getElementById('loginPassword').value;
+
+        const profileRef = getStoreProfileDocRef(storeId);
+        const snap = await getDoc(profileRef);
+
+        if (!snap.exists()) {
+          showToast(`ID Toko "${storeId}" tidak ditemukan. Periksa kembali atau buat akun baru.`, "error");
+          return;
+        }
+
+        const data = snap.data();
+        const inputHash = await hashSecret(password);
+
+        if (inputHash !== data.passwordHash) {
+          showToast("Kata sandi akun toko salah!", "error");
+          return;
+        }
+
+        saveRecentAccount(storeId, data.storeName);
+        showToast(`Berhasil masuk ke ${data.storeName}`, "success");
+        enterStoreWorkspace(storeId);
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal masuk ke akun toko.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Masuk ke Ruang Toko</span>`;
+        lucide.createIcons();
+      }
+    };
+
+    function saveRecentAccount(storeId, storeName) {
+      try {
+        const list = JSON.parse(sessionStorage.getItem('kastoko_recent') || '[]');
+        const filtered = list.filter(item => item.storeId !== storeId);
+        filtered.unshift({ storeId, storeName });
+        sessionStorage.setItem('kastoko_recent', JSON.stringify(filtered.slice(0, 4)));
+      } catch (_) {}
+    }
+
+    function renderRecentAccounts() {
+      try {
+        const list = JSON.parse(sessionStorage.getItem('kastoko_recent') || '[]');
+        const box = document.getElementById('recentAccountsBox');
+        const container = document.getElementById('recentAccountsList');
+        if (!list.length) {
+          box.classList.add('hidden');
+          return;
+        }
+        box.classList.remove('hidden');
+        container.innerHTML = list.map(acc => `
+          <button type="button" onclick="quickFillLogin('${acc.storeId}')" class="px-3 py-1.5 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 rounded-lg text-xs font-medium border border-slate-200 transition">
+            ${escapeHtml(acc.storeName)} <span class="text-slate-400">(@${acc.storeId})</span>
+          </button>
+        `).join('');
+      } catch (_) {}
+    }
+
+    window.quickFillLogin = function(storeId) {
+      switchAuthTab('login');
+      document.getElementById('loginStoreId').value = storeId;
+      document.getElementById('loginPassword').focus();
+    };
+
+    window.handleLogoutStore = function() {
+      if (unsubProfile) unsubProfile();
+      if (unsubTx) unsubTx();
+      if (unsubGiro) unsubGiro();
+      activeStoreId = null;
+      storeProfile = null;
+      transactions = [];
+      giros = [];
+      isOwnerUnlocked = false;
+      updateOwnerModeUI();
+
+      document.getElementById('appWorkspace').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('loginPassword').value = '';
+      renderRecentAccounts();
+      showToast("Keluar dari ruang toko.", "info");
+    };
+
+    // =========================================================================
+    // ENTER STORE WORKSPACE & ATTACH REAL-TIME CLOUD LISTENERS
+    // =========================================================================
+    function enterStoreWorkspace(storeId) {
+      activeStoreId = storeId;
+      isOwnerUnlocked = false;
+      updateOwnerModeUI();
+
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appWorkspace').classList.remove('hidden');
+      switchMainTab('dashboard');
+
+      // Detach previous listeners if any
+      if (unsubProfile) unsubProfile();
+      if (unsubTx) unsubTx();
+      if (unsubGiro) unsubGiro();
+
+      // 1. Real-Time Listener for Store Profile (Name, Logo, Initial Balance, Owner PIN)
+      unsubProfile = onSnapshot(
+        getStoreProfileDocRef(storeId),
+        (docSnap) => {
+          if (docSnap.exists()) {
+            storeProfile = docSnap.data();
+            applyStoreProfileToUI();
+            refreshAllViews();
+          }
+        },
+        (error) => {
+          console.error("Profile Sync Error:", error);
+          setSyncOffline();
+        }
+      );
+
+      // 2. Real-Time Listener for Store Transactions (Rule 2: simple collection query, sort in JS)
+      unsubTx = onSnapshot(
+        getStoreTransactionsColRef(storeId),
+        (snapshot) => {
+          const items = [];
+          snapshot.forEach(d => items.push({ id: d.id, ...d.data() }));
+          // Sort descending by date then createdAt
+          items.sort((a, b) => {
+            if (b.date !== a.date) return b.date.localeCompare(a.date);
+            return (b.createdAt || '').localeCompare(a.createdAt || '');
+          });
+          transactions = items;
+          setSyncOnline();
+          refreshAllViews();
+        },
+        (error) => {
+          console.error("Transactions Sync Error:", error);
+          setSyncOffline();
+        }
+      );
+
+      // 3. Real-Time Listener for Store Giros / Checks (Rule 2: simple collection query, sort in JS)
+      unsubGiro = onSnapshot(
+        getStoreGirosColRef(storeId),
+        (snapshot) => {
+          const items = [];
+          snapshot.forEach(d => items.push({ id: d.id, ...d.data() }));
+          // Sort ascending by dueDate
+          items.sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+          giros = items;
+          setSyncOnline();
+          refreshAllViews();
+        },
+        (error) => {
+          console.error("Giro Sync Error:", error);
+          setSyncOffline();
+        }
+      );
+    }
+
+    function setSyncOnline() {
+      const badge = document.getElementById('syncStatusBadge');
+      badge.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span class="hidden md:inline">Tersinkron Real-Time</span>`;
+    }
+
+    function setSyncOffline() {
+      const badge = document.getElementById('syncStatusBadge');
+      badge.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200";
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="hidden md:inline">Gangguan Koneksi</span>`;
+    }
+
+    function applyStoreProfileToUI() {
+      if (!storeProfile) return;
+      document.getElementById('headerStoreName').textContent = storeProfile.storeName || 'Toko Tanpa Nama';
+      document.getElementById('headerStoreIdBadge').textContent = `@${storeProfile.storeId}`;
+      document.getElementById('headerStoreDesc').textContent = storeProfile.address || 'Catatan Keuangan & Giro Cloud';
+
+      // Header Logo
+      const headerLogo = document.getElementById('headerLogoContainer');
+      if (storeProfile.logoBase64) {
+        headerLogo.innerHTML = `<img src="${storeProfile.logoBase64}" alt="Logo" class="w-full h-full object-cover" />`;
+      } else {
+        headerLogo.innerHTML = `<i data-lucide="store" class="w-5 h-5"></i>`;
+        lucide.createIcons();
+      }
+
+      // Settings Form Values
+      document.getElementById('setStoreName').value = storeProfile.storeName || '';
+      document.getElementById('setStorePhone').value = storeProfile.phone || '';
+      document.getElementById('setStoreAddress').value = storeProfile.address || '';
+      document.getElementById('setInitialBalance').value = storeProfile.initialBalance || 0;
+      tempStoreLogoBase64 = storeProfile.logoBase64 || '';
+
+      const settingsLogo = document.getElementById('settingsLogoPreview');
+      if (tempStoreLogoBase64) {
+        settingsLogo.innerHTML = `<img src="${tempStoreLogoBase64}" alt="Logo Toko" class="w-full h-full object-cover" />`;
+      } else {
+        settingsLogo.innerHTML = `<i data-lucide="image" class="w-8 h-8 text-slate-300"></i>`;
+        lucide.createIcons();
+      }
+    }
+
+    function refreshAllViews() {
+      applyDashboardFilters();
+      renderTransactionsTable();
+      renderGiroTable();
+      renderReportPreview();
+    }
+
+    // =========================================================================
+    // OWNER PASSWORD PROTECTION SYSTEM (SEPARATE PER STORE)
+    // =========================================================================
+    function getTodayDateString() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    window.toggleOwnerMode = function() {
+      if (isOwnerUnlocked) {
+        isOwnerUnlocked = false;
+        updateOwnerModeUI();
+        // If currently viewing restricted tabs, automatically return to dashboard
+        const currentReportHidden = document.getElementById('section-reports').classList.contains('hidden');
+        const currentSettingsHidden = document.getElementById('section-settings').classList.contains('hidden');
+        if (!currentReportHidden || !currentSettingsHidden) {
+          switchMainTab('dashboard');
+        }
+        refreshAllViews();
+        showToast("Perangkat dikunci kembali ke Mode Karyawan (Terbatas).", "info");
+      } else {
+        requestOwnerAuthorization("Masukkan Password Owner untuk membuka akses penuh omset, laporan PDF, dan riwayat toko.", () => {
+          isOwnerUnlocked = true;
+          updateOwnerModeUI();
+          refreshAllViews();
+          showToast("Mode Owner aktif! Seluruh data & laporan terbuka.", "success");
+        });
+      }
+    };
+
+    function updateOwnerModeUI() {
+      const btn = document.getElementById('ownerModeBtn');
+      const icon = document.getElementById('ownerLockIcon');
+      const text = document.getElementById('ownerLockText');
+
+      const banner = document.getElementById('roleStatusBanner');
+      const bannerText = document.getElementById('roleBannerText');
+      const bannerBtn = document.getElementById('roleBannerActionBtn');
+
+      const dashFilter = document.getElementById('dashboardFilterControls');
+      const staffNotice = document.getElementById('staffFilterLockedNotice');
+      const txOwnerFilter = document.getElementById('txOwnerFilterGroup');
+      const giroOwnerFilter = document.getElementById('giroOwnerFilterGroup');
+      const txScopeBadge = document.getElementById('txScopeBadge');
+      const txSubtitle = document.getElementById('txSubtitleText');
+      const giroScopeBadge = document.getElementById('giroScopeBadge');
+      const giroSubtitle = document.getElementById('giroSubtitleText');
+      const lockBadgeReports = document.getElementById('lockBadge-reports');
+      const lockBadgeSettings = document.getElementById('lockBadge-settings');
+
+      if (isOwnerUnlocked) {
+        btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white border border-emerald-700 hover:bg-emerald-700 transition shadow-xs";
+        icon.setAttribute('data-lucide', 'shield-check');
+        text.textContent = "MODE OWNER (Akses Penuh)";
+
+        banner.className = "bg-emerald-50 border-b border-emerald-200 px-4 py-2 no-print";
+        bannerText.className = "text-emerald-950";
+        bannerText.innerHTML = `<strong>Mode Owner Aktif:</strong> Anda memiliki akses penuh ke seluruh rekap omset, filter bulanan, kliring giro, laporan PDF, dan pengaturan toko.`;
+        bannerBtn.className = "self-start sm:self-auto px-3 py-1 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg text-[11px] transition shrink-0";
+        bannerBtn.textContent = "Kunci ke Mode Karyawan";
+
+        dashFilter.classList.remove('hidden');
+        staffNotice.classList.add('hidden');
+        txOwnerFilter.classList.remove('hidden');
+        giroOwnerFilter.classList.remove('hidden');
+
+        txScopeBadge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800";
+        txScopeBadge.textContent = "Semua Riwayat";
+        txSubtitle.textContent = "Menampilkan seluruh riwayat pemasukan & pengeluaran kas toko.";
+
+        giroScopeBadge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800";
+        giroScopeBadge.textContent = "Semua Warkat";
+        giroSubtitle.textContent = "Kelola seluruh warkat giro/cek, jatuh tempo, dan pencairan (kliring).";
+
+        if (lockBadgeReports) lockBadgeReports.classList.add('hidden');
+        if (lockBadgeSettings) lockBadgeSettings.classList.add('hidden');
+      } else {
+        btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition shadow-2xs";
+        icon.setAttribute('data-lucide', 'user-check');
+        text.textContent = "MODE KARYAWAN (Terbatas)";
+
+        banner.className = "bg-amber-50/90 border-b border-amber-200/80 px-4 py-2 no-print";
+        bannerText.className = "text-amber-900";
+        bannerText.innerHTML = `<strong>Mode Karyawan Aktif:</strong> Anda hanya dapat mencatat transaksi baru & melihat daftar input <strong>Hari Ini</strong> (kesempatan edit koreksi <strong>15 menit</strong> setelah upload). Rekap omset & riwayat lama dikunci khusus Owner.`;
+        bannerBtn.className = "self-start sm:self-auto px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg text-[11px] transition shrink-0";
+        bannerBtn.textContent = "Buka Mode Owner";
+
+        dashFilter.classList.add('hidden');
+        staffNotice.classList.remove('hidden');
+        txOwnerFilter.classList.add('hidden');
+        giroOwnerFilter.classList.add('hidden');
+
+        txScopeBadge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800";
+        txScopeBadge.textContent = "Hanya Hari Ini";
+        txSubtitle.textContent = "Mode Karyawan: Hanya menampilkan transaksi hari ini. Anda dapat mengedit kesalahan input maksimal 15 menit setelah upload.";
+
+        giroScopeBadge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800";
+        giroScopeBadge.textContent = "Input Hari Ini";
+        giroSubtitle.textContent = "Mode Karyawan: Hanya menampilkan giro/cek hari ini. Kesempatan edit koreksi tersedia 15 menit setelah upload.";
+
+        if (lockBadgeReports) lockBadgeReports.classList.remove('hidden');
+        if (lockBadgeSettings) lockBadgeSettings.classList.remove('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function requestOwnerAuthorization(reasonText, onSuccessCallback) {
+      if (isOwnerUnlocked) {
+        onSuccessCallback();
+        return;
+      }
+      document.getElementById('ownerPinReason').textContent = reasonText;
+      document.getElementById('verifyOwnerPinInput').value = '';
+      pendingOwnerCallback = onSuccessCallback;
+      document.getElementById('ownerPinModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('verifyOwnerPinInput').focus(), 100);
+    }
+
+    window.closeOwnerPinModal = function() {
+      document.getElementById('ownerPinModal').classList.add('hidden');
+      pendingOwnerCallback = null;
+    };
+
+    window.submitOwnerPinVerification = async function(e) {
+      e.preventDefault();
+      if (!storeProfile) return;
+      const pin = document.getElementById('verifyOwnerPinInput').value;
+      const hashed = await hashSecret(pin);
+      if (hashed === storeProfile.ownerPinHash) {
+        isOwnerUnlocked = true;
+        updateOwnerModeUI();
+        refreshAllViews();
+        const cb = pendingOwnerCallback;
+        closeOwnerPinModal();
+        if (cb) cb();
+      } else {
+        showToast("Password Owner salah! Akses ditolak.", "error");
+      }
+    };
+
+    // =========================================================================
+    // CRUD: CATATAN KEUANGAN HARIAN (WITH DOUBLE-CHECK MODAL & GRACE EDIT)
+    // =========================================================================
+    window.openTransactionModal = function(txId = null) {
+      const modal = document.getElementById('transactionModal');
+      document.getElementById('txId').value = '';
+      clearModalImage('tx');
+
+      const todayStr = getTodayDateString();
+      const txDateInput = document.getElementById('txDate');
+
+      if (txId) {
+        const tx = transactions.find(t => t.id === txId);
+        if (!tx) return;
+
+        // Check if Staff is still within 15-minute edit grace period
+        if (!isOwnerUnlocked) {
+          const editStatus = getStaffEditStatus(tx, 'date');
+          if (!editStatus.canEdit) {
+            requestOwnerAuthorization("Masa tenggang edit 15 menit sudah habis. Masukkan Password Owner untuk mengedit transaksi ini.", () => {
+              openTransactionModal(txId);
+            });
+            return;
+          }
+        }
+
+        document.getElementById('txModalTitle').textContent = isOwnerUnlocked
+          ? "Edit Transaksi Kas (Owner)"
+          : "Edit Koreksi Transaksi Hari Ini";
+        document.getElementById('txId').value = tx.id;
+        document.getElementById('txType').value = tx.type;
+        txDateInput.value = tx.date;
+        txDateInput.readOnly = !isOwnerUnlocked;
+        document.getElementById('txCategory').value = tx.category;
+        document.getElementById('txAmount').value = tx.amount;
+        document.getElementById('txDescription').value = tx.description;
+        if (tx.receiptBase64) {
+          tempTxImageBase64 = tx.receiptBase64;
+          document.getElementById('txImagePreview').src = tx.receiptBase64;
+          document.getElementById('txImagePreviewBox').classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('txModalTitle').textContent = "Catat Transaksi Kas Baru";
+        document.getElementById('txType').value = 'IN';
+        txDateInput.value = todayStr;
+        // Staff can only record transactions for today
+        txDateInput.readOnly = !isOwnerUnlocked;
+        document.getElementById('txCategory').value = 'Penjualan';
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txDescription').value = '';
+      }
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeTransactionModal = function() {
+      document.getElementById('transactionModal').classList.add('hidden');
+    };
+
+    window.handleSaveTransaction = function(e) {
+      e.preventDefault();
+      if (!activeStoreId || !currentUser) return;
+
+      const id = document.getElementById('txId').value;
+      const type = document.getElementById('txType').value;
+      const date = document.getElementById('txDate').value;
+      const category = document.getElementById('txCategory').value;
+      const amount = Number(document.getElementById('txAmount').value);
+      const description = document.getElementById('txDescription').value.trim();
+      const receiptBase64 = tempTxImageBase64 || "";
+
+      const payload = {
+        type,
+        date,
+        category,
+        amount,
+        description,
+        receiptBase64
+      };
+
+      // Audit trail if Staff edits an existing uploaded transaction
+      if (id) {
+        const oldTx = transactions.find(t => t.id === id);
+        if (oldTx && !isOwnerUnlocked) {
+          const nowTime = formatTimeHHMM(new Date().toISOString());
+          const prevLabel = `${oldTx.type === 'IN' ? '+' : '-'}${formatRupiah(oldTx.amount)} (${oldTx.description})`;
+          payload.editAuditNote = `Diedit Karyawan pukul ${nowTime} • Sebelumnya: ${prevLabel}`;
+          payload.lastEditedAt = new Date().toISOString();
+        } else if (oldTx && isOwnerUnlocked) {
+          payload.editAuditNote = `Diedit Owner pukul ${formatTimeHHMM(new Date().toISOString())}`;
+          payload.lastEditedAt = new Date().toISOString();
+        }
+      }
+
+      // Open Double-Check Confirmation Modal + Voice Alert before uploading
+      openDoubleCheckModal({
+        kind: 'TRANSACTION',
+        id,
+        payload,
+        summaryHtml: `
+          <div class="flex justify-between items-center pb-2 border-b border-slate-200">
+            <span class="text-slate-500">Jenis Laporan:</span>
+            <span class="font-extrabold ${type === 'IN' ? 'text-emerald-600' : 'text-rose-600'}">${type === 'IN' ? 'PEMASUKAN KAS (+)' : 'PENGELUARAN KAS (-)'}</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">Tanggal:</span>
+            <span class="font-bold text-slate-800">${formatDateID(date)}</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">Kategori:</span>
+            <span class="font-bold text-slate-800">${escapeHtml(category)}</span>
+          </div>
+          <div class="flex justify-between items-start gap-4">
+            <span class="text-slate-500 shrink-0">Keterangan:</span>
+            <span class="font-bold text-slate-800 text-right">${escapeHtml(description)}</span>
+          </div>
+          <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+            <span class="text-slate-600 font-semibold">Nominal Uang:</span>
+            <span class="text-base font-extrabold text-indigo-700">${formatRupiah(amount)}</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">Foto Bukti Nota:</span>
+            <span class="font-semibold ${receiptBase64 ? 'text-emerald-600' : 'text-amber-600'}">${receiptBase64 ? 'Terlampir ✓' : 'Tidak ada foto'}</span>
+          </div>
+        `
+      });
+    };
+
+    window.deleteTransaction = function(txId) {
+      requestOwnerAuthorization("Masukkan Password Owner untuk menghapus catatan transaksi ini.", async () => {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `store_${activeStoreId}_transactions`, txId));
+          showToast("Transaksi berhasil dihapus.", "success");
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal menghapus transaksi.", "error");
+        }
+      });
+    };
+
+    window.renderTransactionsTable = function() {
+      const tbody = document.getElementById('transactionsTableBody');
+      const search = isOwnerUnlocked ? document.getElementById('searchTxInput').value.toLowerCase() : '';
+      const typeFilter = isOwnerUnlocked ? document.getElementById('filterTxType').value : 'ALL';
+
+      const filtered = getFilteredTransactions().filter(tx => {
+        if (typeFilter !== 'ALL' && tx.type !== typeFilter) return false;
+        if (search && !tx.description.toLowerCase().includes(search) && !tx.category.toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">${isOwnerUnlocked ? 'Tidak ada catatan transaksi yang sesuai.' : 'Belum ada transaksi yang dicatat pada hari ini.'}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(tx => {
+        const staffEdit = getStaffEditStatus(tx, 'date');
+        const auditBadge = tx.editAuditNote
+          ? `<span class="block text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 mt-1 truncate" title="${escapeHtml(tx.editAuditNote)}">${escapeHtml(tx.editAuditNote)}</span>`
+          : '';
+
+        let actionCellHtml = '';
+        if (isOwnerUnlocked) {
+          actionCellHtml = `
+            <div class="inline-flex items-center gap-1">
+              <button onclick="openTransactionModal('${tx.id}')" title="Edit" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deleteTransaction('${tx.id}')" title="Hapus" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        } else if (staffEdit.canEdit) {
+          actionCellHtml = `
+            <button onclick="openTransactionModal('${tx.id}')" title="Koreksi input yang terlanjur di-upload (sisa ${staffEdit.remainingMinutes} menit)" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-[11px] font-bold transition">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+              <span>Edit (${staffEdit.remainingMinutes}m)</span>
+            </button>
+          `;
+        } else {
+          actionCellHtml = `
+            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium" title="Waktu edit 15 menit sudah habis. Hubungi Owner untuk revisi.">
+              <i data-lucide="lock" class="w-3 h-3"></i> Terkunci
+            </span>
+          `;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-700">${formatDateID(tx.date)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${tx.type === 'IN' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                ${tx.type === 'IN' ? 'Pemasukan' : 'Pengeluaran'}
+              </span>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">${escapeHtml(tx.category)}</td>
+            <td class="py-3 px-4 text-slate-800 max-w-xs">
+              <p class="truncate font-medium">${escapeHtml(tx.description)}</p>
+              ${auditBadge}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap text-right font-extrabold ${tx.type === 'IN' ? 'text-emerald-600' : 'text-rose-600'}">
+              ${tx.type === 'IN' ? '+' : '-'} ${formatRupiah(tx.amount)}
+            </td>
+            <td class="py-3 px-4 text-center">
+              ${tx.receiptBase64
+                ? `<button onclick="openImagePreview('${tx.id}', 'tx')" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-[11px] font-semibold transition">
+                    <i data-lucide="image" class="w-3.5 h-3.5"></i> Lihat Nota
+                  </button>`
+                : `<span class="text-slate-300 text-[11px]">-</span>`
+              }
+            </td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              ${actionCellHtml}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    };
+
+    // =========================================================================
+    // CRUD & KLIRING: MANAJEMEN GIRO & CEK (WITH DOUBLE-CHECK & GRACE EDIT)
+    // =========================================================================
+    window.openGiroModal = function(giroId = null) {
+      const modal = document.getElementById('giroModal');
+      document.getElementById('giroId').value = '';
+      clearModalImage('giro');
+
+      if (giroId) {
+        const g = giros.find(item => item.id === giroId);
+        if (!g) return;
+
+        if (!isOwnerUnlocked) {
+          const editStatus = getStaffEditStatus(g, 'issueDate');
+          if (!editStatus.canEdit || g.status !== 'PENDING') {
+            requestOwnerAuthorization("Masa tenggang edit 15 menit sudah habis atau giro sudah diproses. Masukkan Password Owner untuk mengedit.", () => {
+              openGiroModal(giroId);
+            });
+            return;
+          }
+        }
+
+        document.getElementById('giroModalTitle').textContent = isOwnerUnlocked
+          ? "Edit Data Giro / Cek (Owner)"
+          : "Edit Koreksi Giro / Cek Hari Ini";
+        document.getElementById('giroId').value = g.id;
+        document.getElementById('giroType').value = g.type;
+        document.getElementById('giroNumber').value = g.giroNumber;
+        document.getElementById('giroBank').value = g.bank;
+        document.getElementById('giroAmount').value = g.amount;
+        document.getElementById('giroParty').value = g.party;
+        document.getElementById('giroIssueDate').value = g.issueDate;
+        document.getElementById('giroDueDate').value = g.dueDate;
+        if (g.imageBase64) {
+          tempGiroImageBase64 = g.imageBase64;
+          document.getElementById('giroImagePreview').src = g.imageBase64;
+          document.getElementById('giroImagePreviewBox').classList.remove('hidden');
+        }
+      } else {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('giroModalTitle').textContent = "Catat Warkat Giro / Cek Baru";
+        document.getElementById('giroType').value = 'IN';
+        document.getElementById('giroNumber').value = '';
+        document.getElementById('giroBank').value = '';
+        document.getElementById('giroAmount').value = '';
+        document.getElementById('giroParty').value = '';
+        document.getElementById('giroIssueDate').value = today;
+        document.getElementById('giroDueDate').value = today;
+      }
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeGiroModal = function() {
+      document.getElementById('giroModal').classList.add('hidden');
+    };
+
+    window.handleSaveGiro = function(e) {
+      e.preventDefault();
+      if (!activeStoreId || !currentUser) return;
+
+      const id = document.getElementById('giroId').value;
+      const type = document.getElementById('giroType').value;
+      const giroNumber = document.getElementById('giroNumber').value.trim();
+      const bank = document.getElementById('giroBank').value.trim();
+      const amount = Number(document.getElementById('giroAmount').value);
+      const party = document.getElementById('giroParty').value.trim();
+      const issueDate = document.getElementById('giroIssueDate').value;
+      const dueDate = document.getElementById('giroDueDate').value;
+      const imageBase64 = tempGiroImageBase64 || "";
+
+      const payload = {
+        type,
+        giroNumber,
+        bank,
+        amount,
+        party,
+        issueDate,
+        dueDate,
+        imageBase64
+      };
+
+      if (id) {
+        const oldGiro = giros.find(item => item.id === id);
+        if (oldGiro && !isOwnerUnlocked) {
+          const nowTime = formatTimeHHMM(new Date().toISOString());
+          payload.editAuditNote = `Diedit Karyawan pukul ${nowTime} • Sebelumnya: ${oldGiro.giroNumber} (${formatRupiah(oldGiro.amount)})`;
+        } else if (oldGiro && isOwnerUnlocked) {
+          payload.editAuditNote = `Diedit Owner pukul ${formatTimeHHMM(new Date().toISOString())}`;
+        }
+      }
+
+      openDoubleCheckModal({
+        kind: 'GIRO',
+        id,
+        payload,
+        summaryHtml: `
+          <div class="flex justify-between items-center pb-2 border-b border-slate-200">
+            <span class="text-slate-500">Jenis Warkat:</span>
+            <span class="font-extrabold ${type === 'IN' ? 'text-sky-700' : 'text-purple-700'}">${type === 'IN' ? 'GIRO MASUK (DARI CUSTOMER)' : 'GIRO KELUAR (KE SUPPLIER)'}</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">No. Giro & Bank:</span>
+            <span class="font-bold text-slate-800">${escapeHtml(giroNumber)} (${escapeHtml(bank)})</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">Pihak Terkait:</span>
+            <span class="font-bold text-slate-800">${escapeHtml(party)}</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">Jatuh Tempo:</span>
+            <span class="font-bold text-amber-700">${formatDateID(dueDate)}</span>
+          </div>
+          <div class="flex justify-between items-center pt-2 border-t border-slate-200">
+            <span class="text-slate-600 font-semibold">Nominal Giro:</span>
+            <span class="text-base font-extrabold text-indigo-700">${formatRupiah(amount)}</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">Foto Fisik Giro:</span>
+            <span class="font-semibold ${imageBase64 ? 'text-emerald-600' : 'text-amber-600'}">${imageBase64 ? 'Terlampir ✓' : 'Tidak ada foto'}</span>
+          </div>
+        `
+      });
+    };
+
+    // =========================================================================
+    // PRE-UPLOAD DOUBLE CHECK MODAL HANDLERS (CLOUD SAVE EXECUTION)
+    // =========================================================================
+    function openDoubleCheckModal(task) {
+      pendingUploadTask = task;
+      document.getElementById('doubleCheckSummaryBox').innerHTML = task.summaryHtml;
+      document.getElementById('doubleCheckUploadModal').classList.remove('hidden');
+      lucide.createIcons();
+      playDoubleCheckWarningSound(false);
+    }
+
+    window.closeDoubleCheckModal = function() {
+      document.getElementById('doubleCheckUploadModal').classList.add('hidden');
+      pendingUploadTask = null;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+
+    window.confirmFinalCloudUpload = async function() {
+      if (!pendingUploadTask || !activeStoreId || !currentUser) return;
+
+      const btn = document.getElementById('btnConfirmFinalUpload');
+      btn.disabled = true;
+      btn.innerHTML = `<span>Meng-upload ke Cloud...</span>`;
+
+      try {
+        const { kind, id, payload } = pendingUploadTask;
+
+        if (kind === 'TRANSACTION') {
+          if (id) {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `store_${activeStoreId}_transactions`, id), payload);
+            showToast("Koreksi transaksi berhasil diperbarui ke cloud!", "success");
+          } else {
+            payload.createdAt = new Date().toISOString();
+            await addDoc(getStoreTransactionsColRef(activeStoreId), payload);
+            showToast("Transaksi kas berhasil di-upload ke cloud!", "success");
+          }
+          closeDoubleCheckModal();
+          closeTransactionModal();
+        } else if (kind === 'GIRO') {
+          if (id) {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `store_${activeStoreId}_giros`, id), payload);
+            showToast("Koreksi data giro berhasil diperbarui ke cloud!", "success");
+          } else {
+            payload.status = 'PENDING';
+            payload.createdAt = new Date().toISOString();
+            await addDoc(getStoreGirosColRef(activeStoreId), payload);
+            showToast("Warkat Giro/Cek berhasil di-upload ke cloud!", "success");
+          }
+          closeDoubleCheckModal();
+          closeGiroModal();
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal meng-upload data ke cloud. Periksa koneksi internet.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="cloud-upload" class="w-4 h-4"></i><span>Ya, Data Benar & Upload</span>`;
+        lucide.createIcons();
+      }
+    };
+
+    window.initiateGiroClear = function(giroId) {
+      const g = giros.find(item => item.id === giroId);
+      if (!g) return;
+
+      requestOwnerAuthorization(`Masukkan Password Owner untuk mencairkan (kliring) Giro ${g.giroNumber}.`, () => {
+        pendingClearGiroId = giroId;
+        document.getElementById('giroClearInfo').textContent = `Giro ${g.giroNumber} (${g.bank}) dari/ke ${g.party} senilai ${formatRupiah(g.amount)} akan diubah statusnya menjadi CAIR.`;
+        document.getElementById('autoRecordCashCheck').checked = true;
+        document.getElementById('giroClearModal').classList.remove('hidden');
+      });
+    };
+
+    window.closeGiroClearModal = function() {
+      document.getElementById('giroClearModal').classList.add('hidden');
+      pendingClearGiroId = null;
+    };
+
+    window.confirmGiroClear = async function() {
+      if (!pendingClearGiroId || !activeStoreId) return;
+      const g = giros.find(item => item.id === pendingClearGiroId);
+      if (!g) return;
+
+      const autoRecord = document.getElementById('autoRecordCashCheck').checked;
+      const today = new Date().toISOString().split('T')[0];
+
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `store_${activeStoreId}_giros`, g.id), {
+          status: 'CLEARED',
+          clearedDate: today
+        });
+
+        if (autoRecord) {
+          await addDoc(getStoreTransactionsColRef(activeStoreId), {
+            type: g.type === 'IN' ? 'IN' : 'OUT',
+            date: today,
+            category: g.type === 'IN' ? 'Pelunasan Piutang' : 'Belanja Bahan',
+            amount: Number(g.amount),
+            description: `Pencairan Giro ${g.giroNumber} (${g.bank}) - ${g.party}`,
+            receiptBase64: g.imageBase64 || "",
+            createdAt: new Date().toISOString()
+          });
+        }
+
+        showToast(`Giro ${g.giroNumber} berhasil dicairkan!`, "success");
+        closeGiroClearModal();
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal memproses kliring giro.", "error");
+      }
+    };
+
+    window.rejectGiro = function(giroId) {
+      const g = giros.find(item => item.id === giroId);
+      if (!g) return;
+
+      requestOwnerAuthorization(`Masukkan Password Owner untuk menandai Giro ${g.giroNumber} sebagai DITOLAK / BATAL.`, async () => {
+        try {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `store_${activeStoreId}_giros`, giroId), {
+            status: 'REJECTED'
+          });
+          showToast(`Status Giro ${g.giroNumber} diubah menjadi Tolak/Batal.`, "info");
+        } catch (err) {
+          showToast("Gagal mengubah status giro.", "error");
+        }
+      });
+    };
+
+    window.deleteGiro = function(giroId) {
+      requestOwnerAuthorization("Masukkan Password Owner untuk menghapus data warkat Giro/Cek ini.", async () => {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `store_${activeStoreId}_giros`, giroId));
+          showToast("Data giro berhasil dihapus.", "success");
+        } catch (err) {
+          showToast("Gagal menghapus giro.", "error");
+        }
+      });
+    };
+
+    window.renderGiroTable = function() {
+      const tbody = document.getElementById('giroTableBody');
+      const statusFilter = isOwnerUnlocked ? document.getElementById('filterGiroStatus').value : 'ALL';
+      const typeFilter = isOwnerUnlocked ? document.getElementById('filterGiroType').value : 'ALL';
+
+      const sourceGiros = getVisibleGiros();
+      const filtered = sourceGiros.filter(g => {
+        if (statusFilter !== 'ALL' && g.status !== statusFilter) return false;
+        if (typeFilter !== 'ALL' && g.type !== typeFilter) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">${isOwnerUnlocked ? 'Belum ada data warkat giro atau cek.' : 'Belum ada warkat giro atau cek yang dicatat hari ini.'}</td></tr>`;
+        return;
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      tbody.innerHTML = filtered.map(g => {
+        let statusBadge = '';
+        if (g.status === 'PENDING') {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Belum Cair</span>`;
+        } else if (g.status === 'CLEARED') {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Cair / Kliring</span>`;
+        } else {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Tolak / Batal</span>`;
+        }
+
+        let dueWarning = '';
+        if (g.status === 'PENDING' && g.dueDate) {
+          const due = new Date(g.dueDate + 'T00:00:00');
+          const diff = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+          if (diff < 0) dueWarning = `<span class="block text-[10px] font-bold text-rose-600">Lewat ${Math.abs(diff)} hari!</span>`;
+          else if (diff === 0) dueWarning = `<span class="block text-[10px] font-bold text-amber-600">Jatuh Tempo Hari Ini!</span>`;
+          else if (diff <= 3) dueWarning = `<span class="block text-[10px] font-bold text-amber-600">H-${diff} Jatuh Tempo</span>`;
+        }
+
+        const staffGiroEdit = getStaffEditStatus(g, 'issueDate');
+        const giroAuditBadge = g.editAuditNote
+          ? `<span class="block text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 mt-1 truncate" title="${escapeHtml(g.editAuditNote)}">${escapeHtml(g.editAuditNote)}</span>`
+          : '';
+
+        let giroActionHtml = '';
+        if (isOwnerUnlocked) {
+          giroActionHtml = `
+            <div class="inline-flex items-center gap-1">
+              ${g.status === 'PENDING' ? `
+                <button onclick="initiateGiroClear('${g.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold rounded-lg shadow-xs transition">
+                  Cairkan
+                </button>
+                <button onclick="rejectGiro('${g.id}')" title="Tolak / Batalkan Giro" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition">
+                  <i data-lucide="ban" class="w-3.5 h-3.5"></i>
+                </button>
+              ` : ''}
+              <button onclick="openGiroModal('${g.id}')" title="Edit" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deleteGiro('${g.id}')" title="Hapus" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        } else if (staffGiroEdit.canEdit && g.status === 'PENDING') {
+          giroActionHtml = `
+            <button onclick="openGiroModal('${g.id}')" title="Koreksi input giro yang terlanjur di-upload (sisa ${staffGiroEdit.remainingMinutes} menit)" class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-[11px] font-bold transition">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+              <span>Edit (${staffGiroEdit.remainingMinutes}m)</span>
+            </button>
+          `;
+        } else {
+          giroActionHtml = `
+            <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium" title="Kliring & Edit terkunci khusus Owner">
+              <i data-lucide="lock" class="w-3 h-3"></i> Terkunci
+            </span>
+          `;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4">
+              <p class="font-bold text-slate-900">${escapeHtml(g.giroNumber)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(g.bank)}</p>
+              ${giroAuditBadge}
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold mb-0.5 ${g.type === 'IN' ? 'bg-sky-50 text-sky-700' : 'bg-purple-50 text-purple-700'}">
+                ${g.type === 'IN' ? 'GIRO MASUK' : 'GIRO KELUAR'}
+              </span>
+              <p class="font-medium text-slate-800">${escapeHtml(g.party)}</p>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <p class="text-[11px] text-slate-400">Terbit: ${formatDateID(g.issueDate)}</p>
+              <p class="font-bold text-slate-800">JT: ${formatDateID(g.dueDate)}</p>
+              ${dueWarning}
+            </td>
+            <td class="py-3 px-4 text-right font-extrabold text-slate-900 whitespace-nowrap">${formatRupiah(g.amount)}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">${statusBadge}</td>
+            <td class="py-3 px-4 text-center">
+              ${g.imageBase64
+                ? `<button onclick="openImagePreview('${g.id}', 'giro')" class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg text-[11px] font-semibold">
+                    <i data-lucide="image" class="w-3.5 h-3.5"></i> Foto
+                  </button>`
+                : `<span class="text-slate-300">-</span>`
+              }
+            </td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              ${giroActionHtml}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    };
+
+    // =========================================================================
+    // REPORTS, PDF PRINT & CSV EXPORT
+    // =========================================================================
+    window.renderReportPreview = function() {
+      if (!storeProfile) return;
+
+      document.getElementById('reportStoreName').textContent = storeProfile.storeName || 'NAMA TOKO';
+      document.getElementById('reportStoreAddress').textContent = storeProfile.address || '';
+      document.getElementById('reportStorePhone').textContent = storeProfile.phone ? `Telp/WA: ${storeProfile.phone}` : '';
+      document.getElementById('reportPrintedAt').textContent = `Dicetak pada: ${new Date().toLocaleString('id-ID')}`;
+
+      const start = document.getElementById('filterStartDate').value;
+      const end = document.getElementById('filterEndDate').value;
+      document.getElementById('reportPeriodText').textContent = (start || end)
+        ? `Periode: ${start ? formatDateID(start) : 'Awal'} s/d ${end ? formatDateID(end) : 'Sekarang'}`
+        : `Periode: Semua Transaksi Tercatat`;
+
+      const reportLogo = document.getElementById('reportLogoBox');
+      if (storeProfile.logoBase64) {
+        reportLogo.innerHTML = `<img src="${storeProfile.logoBase64}" alt="Logo" class="w-full h-full object-cover" />`;
+      } else {
+        reportLogo.innerHTML = `<i data-lucide="store" class="w-8 h-8 text-slate-400"></i>`;
+      }
+
+      const filteredTx = getFilteredTransactions();
+      const initialBal = Number(storeProfile.initialBalance || 0);
+      let totalIn = 0, totalOut = 0;
+
+      const txBody = document.getElementById('reportTxBody');
+      if (filteredTx.length === 0) {
+        txBody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400">Tidak ada transaksi pada periode ini.</td></tr>`;
+      } else {
+        txBody.innerHTML = filteredTx.map(tx => {
+          const amt = Number(tx.amount || 0);
+          if (tx.type === 'IN') totalIn += amt;
+          else totalOut += amt;
+          return `
+            <tr>
+              <td class="py-2 px-3 whitespace-nowrap">${formatDateID(tx.date)}</td>
+              <td class="py-2 px-3">${escapeHtml(tx.category)}</td>
+              <td class="py-2 px-3">${escapeHtml(tx.description)}</td>
+              <td class="py-2 px-3 text-right font-semibold text-emerald-700">${tx.type === 'IN' ? formatRupiah(amt) : '-'}</td>
+              <td class="py-2 px-3 text-right font-semibold text-rose-700">${tx.type === 'OUT' ? formatRupiah(amt) : '-'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('repInitial').textContent = formatRupiah(initialBal);
+      document.getElementById('repIncome').textContent = formatRupiah(totalIn);
+      document.getElementById('repExpense').textContent = formatRupiah(totalOut);
+      document.getElementById('repBalance').textContent = formatRupiah(initialBal + totalIn - totalOut);
+
+      // Report Giros
+      const giroBody = document.getElementById('reportGiroBody');
+      if (giros.length === 0) {
+        giroBody.innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-400">Tidak ada data giro/cek.</td></tr>`;
+      } else {
+        giroBody.innerHTML = giros.map(g => `
+          <tr>
+            <td class="py-2 px-3 font-semibold">${escapeHtml(g.giroNumber)} (${escapeHtml(g.bank)})</td>
+            <td class="py-2 px-3">${g.type === 'IN' ? 'Giro Masuk' : 'Giro Keluar'}</td>
+            <td class="py-2 px-3">${escapeHtml(g.party)}</td>
+            <td class="py-2 px-3">${formatDateID(g.dueDate)}</td>
+            <td class="py-2 px-3">${g.status === 'PENDING' ? 'Belum Cair' : (g.status === 'CLEARED' ? 'Cair' : 'Tolak/Batal')}</td>
+            <td class="py-2 px-3 text-right font-bold">${formatRupiah(g.amount)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Optional Receipt Attachments
+      const includeImgs = document.getElementById('includeReceiptImagesCheck').checked;
+      const attSection = document.getElementById('reportAttachmentsSection');
+      const attGrid = document.getElementById('reportAttachmentsGrid');
+
+      if (includeImgs) {
+        const attachments = [];
+        filteredTx.forEach(tx => {
+          if (tx.receiptBase64) {
+            attachments.push({ title: `${formatDateID(tx.date)} - ${tx.description}`, img: tx.receiptBase64 });
+          }
+        });
+        giros.forEach(g => {
+          if (g.imageBase64) {
+            attachments.push({ title: `Giro ${g.giroNumber} (${g.bank})`, img: g.imageBase64 });
+          }
+        });
+
+        if (attachments.length > 0) {
+          attSection.classList.remove('hidden');
+          attGrid.innerHTML = attachments.map(a => `
+            <div class="border border-slate-200 rounded-xl p-2 bg-slate-50">
+              <img src="${a.img}" alt="Lampiran" class="w-full h-36 object-contain rounded-lg bg-white mb-1.5" />
+              <p class="text-[10px] font-semibold text-slate-700 truncate">${escapeHtml(a.title)}</p>
+            </div>
+          `).join('');
+        } else {
+          attSection.classList.add('hidden');
+        }
+      } else {
+        attSection.classList.add('hidden');
+      }
+
+      lucide.createIcons();
+    };
+
+    window.exportToCSV = function() {
+      const filteredTx = getFilteredTransactions();
+      const rows = [
+        ["LAPORAN KEUANGAN TOKO", storeProfile?.storeName || ""],
+        ["Tanggal", "Jenis", "Kategori", "Keterangan", "Nominal (Rp)"]
+      ];
+
+      filteredTx.forEach(tx => {
+        rows.push([
+          tx.date,
+          tx.type === 'IN' ? 'Pemasukan' : 'Pengeluaran',
+          tx.category,
+          `"${(tx.description || '').replace(/"/g, '""')}"`,
+          tx.amount
+        ]);
+      });
+
+      rows.push([]);
+      rows.push(["DAFTAR GIRO & CEK"]);
+      rows.push(["No Giro", "Bank", "Jenis", "Pihak Terkait", "Tgl Terbit", "Jatuh Tempo", "Status", "Nominal (Rp)"]);
+
+      giros.forEach(g => {
+        rows.push([
+          g.giroNumber,
+          g.bank,
+          g.type === 'IN' ? 'Giro Masuk' : 'Giro Keluar',
+          `"${(g.party || '').replace(/"/g, '""')}"`,
+          g.issueDate,
+          g.dueDate,
+          g.status,
+          g.amount
+        ]);
+      });
+
+      const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Laporan_${activeStoreId}_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("File CSV berhasil diunduh!", "success");
+    };
+
+    // =========================================================================
+    // IMAGE MODAL PREVIEW & UTILITIES
+    // =========================================================================
+    window.openImagePreview = function(id, source) {
+      let imgData = '';
+      let caption = '';
+      if (source === 'tx') {
+        const tx = transactions.find(t => t.id === id);
+        if (!tx || !tx.receiptBase64) return;
+        imgData = tx.receiptBase64;
+        caption = `Bukti Nota: ${tx.description} (${formatRupiah(tx.amount)})`;
+      } else {
+        const g = giros.find(item => item.id === id);
+        if (!g || !g.imageBase64) return;
+        imgData = g.imageBase64;
+        caption = `Warkat Giro ${g.giroNumber} - ${g.bank} (${formatRupiah(g.amount)})`;
+      }
+      document.getElementById('previewModalImg').src = imgData;
+      document.getElementById('previewModalCaption').textContent = caption;
+      document.getElementById('imagePreviewModal').classList.remove('hidden');
+    };
+
+    window.closeImagePreviewModal = function() {
+      document.getElementById('imagePreviewModal').classList.add('hidden');
+    };
+
+    function formatRupiah(num) {
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(Number(num) || 0);
+    }
+
+    function formatDateID(dateStr) {
+      if (!dateStr) return '-';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${parts[2]} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-all transform translate-y-0 opacity-100`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
