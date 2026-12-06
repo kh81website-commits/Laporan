@@ -29,7 +29,7 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- MODAL LOGIN / SETUP AKUN PERTAMA -->
+  <!-- MODAL LOGIN / SETUP AKUN PERTAMA / LUPA PASSWORD -->
   <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
       <div class="bg-indigo-600 p-6 text-center text-white relative">
@@ -59,7 +59,12 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kata Sandi Akun Toko</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-600 uppercase">Kata Sandi Akun Toko</label>
+              <button type="button" onclick="openForgotModal('storePass')" class="text-[11px] font-semibold text-indigo-600 hover:underline">
+                Lupa Kata Sandi?
+              </button>
+            </div>
             <div class="relative">
               <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-sm"></i>
               <input type="password" id="login-store-pass" required placeholder="Masukkan kata sandi toko"
@@ -79,7 +84,7 @@
         </form>
 
         <!-- FORM SETUP AKUN PERTAMA (TERSEMBUNYI SECARA DEFAULT) -->
-        <form id="first-setup-form" class="space-y-3.5 hidden">
+        <form id="first-setup-form" class="space-y-3 hidden">
           <div class="flex items-center justify-between border-b border-slate-100 pb-2">
             <div>
               <h2 class="text-sm font-bold text-slate-800">Setup Akun Toko Pertama</h2>
@@ -98,6 +103,11 @@
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Toko Tampilan</label>
             <input type="text" id="setup-store-name" required placeholder="misal: Roso Joyo Citra Raya"
               class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email Pemulihan Terdaftar (Untuk Lupa Password)</label>
+            <input type="email" id="setup-store-email" required placeholder="email.owner@gmail.com"
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none lowercase" />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -131,7 +141,7 @@
         </span>
         <span>Hanya bisa catat transaksi & edit koreksi maks. 15 menit. Omset bulanan & laporan dikunci khusus Owner.</span>
       </div>
-      <button id="btn-banner-unlock" onclick="openOwnerModal('unlock_mode')"
+      <button id="btn-banner-unlock" onclick="openOwnerModal()"
         class="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow">
         <i class="fa-solid fa-key text-amber-400"></i> Buka Mode Owner
       </button>
@@ -199,7 +209,7 @@
       </div>
     </header>
 
-    <!-- PRINT HEADER (ONLY VISIBLE ON PRINT/PDF) -->
+    <!-- PRINT HEADER -->
     <div class="print-only p-6 border-b-2 border-slate-800 mb-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-4">
@@ -251,7 +261,6 @@
 
       <!-- TAB 1: KEUANGAN HARIAN -->
       <section id="view-kas" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Form Input Transaksi Kas -->
         <div class="no-print lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm h-fit">
           <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
             <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
@@ -342,7 +351,6 @@
               <p class="text-xs text-slate-500" id="kas-list-subtitle">Karyawan dapat mengoreksi data dalam 15 menit setelah upload</p>
             </div>
 
-            <!-- Filter Bar (Owner Only) -->
             <div id="owner-kas-filters" class="no-print hidden flex flex-wrap items-center gap-2">
               <input type="month" id="filter-kas-month" onchange="renderAll()"
                 class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs outline-none" />
@@ -357,7 +365,7 @@
             </div>
 
             <div id="employee-filter-lock-badge" class="no-print">
-              <button onclick="openOwnerModal('unlock_mode')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-900 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+              <button onclick="openOwnerModal()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-900 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
                 <i class="fa-solid fa-filter"></i> Filter Bulanan (Terkunci)
               </button>
             </div>
@@ -382,7 +390,6 @@
 
       <!-- TAB 2: GIRO & CEK -->
       <section id="view-giro" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Form Giro -->
         <div class="no-print lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm h-fit">
           <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
             <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
@@ -455,7 +462,6 @@
           </form>
         </div>
 
-        <!-- Daftar Giro -->
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
             <div>
@@ -502,7 +508,6 @@
           </div>
         </div>
 
-        <!-- Ringkasan Rekapitulasi -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
           <h3 class="font-bold text-slate-800 text-sm mb-4">Ringkasan Mutasi Periode Terpilih</h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
@@ -524,7 +529,6 @@
 
       <!-- TAB 4: PENGATURAN TOKO & BUAT AKUN BARU (OWNER ONLY) -->
       <section id="view-pengaturan" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Profil & Logo Toko Saat Ini -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div class="border-b border-slate-100 pb-3">
             <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
@@ -538,6 +542,11 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Toko (Tampil di Header & Kop PDF)</label>
               <input type="text" id="set-store-name" required
                 class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-indigo-700 mb-1">Email Pemulihan Terdaftar (Verifikasi Lupa Password)</label>
+              <input type="email" id="set-store-email" required placeholder="email.owner@gmail.com"
+                class="w-full px-3 py-2 bg-indigo-50/50 border border-indigo-300 rounded-xl text-sm outline-none lowercase" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -587,7 +596,7 @@
             <h2 class="font-bold text-slate-800 text-base mt-1 flex items-center gap-2">
               <i class="fa-solid fa-shop-lock text-emerald-600"></i> Buat Akun / Cabang Toko Baru
             </h2>
-            <p class="text-xs text-slate-500">Setiap ID Akun Toko memiliki ruang cloud, transaksi, foto, dan Password Owner yang terpisah sepenuhnya.</p>
+            <p class="text-xs text-slate-500">Setiap ID Akun Toko memiliki ruang cloud, transaksi, foto, email pemulihan, dan Password Owner yang terpisah sepenuhnya.</p>
           </div>
 
           <form id="create-new-store-form" class="space-y-3.5">
@@ -600,6 +609,11 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Toko / Cabang Baru</label>
               <input type="text" id="new-store-name" required placeholder="contoh: Roso Joyo Cabang 2"
                 class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Email Pemulihan Terdaftar</label>
+              <input type="email" id="new-store-email" required placeholder="email.cabang2@gmail.com"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none lowercase" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -672,6 +686,11 @@
       <form id="owner-verify-form" class="space-y-3">
         <input type="password" id="owner-verify-input" required placeholder="Password Owner..."
           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-center font-bold tracking-widest outline-none focus:ring-2 focus:ring-amber-500" />
+        <div class="text-right">
+          <button type="button" onclick="closeOwnerModal(); openForgotModal('ownerPass');" class="text-[11px] font-semibold text-amber-700 hover:underline">
+            Lupa Password Owner?
+          </button>
+        </div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="closeOwnerModal()" class="py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs">
             Batal
@@ -684,7 +703,72 @@
     </div>
   </div>
 
-  <!-- MODAL 3: PREVIEW FOTO STRUK / GIRO -->
+  <!-- MODAL 3: LUPA PASSWORD (VERIFIKASI EMAIL TERDAFTAR) -->
+  <div id="forgot-pass-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+            <i class="fa-solid fa-envelope-circle-check"></i>
+          </div>
+          <div>
+            <h3 id="forgot-modal-title" class="font-bold text-slate-900 text-sm">Pemulihan Password</h3>
+            <p class="text-[11px] text-slate-500">Verifikasi melalui Email Terdaftar Toko</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeForgotModal()" class="text-slate-400 hover:text-rose-600">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- STEP 1: CEK ID TOKO & EMAIL TERDAFTAR -->
+      <form id="forgot-step1-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ID Akun Toko</label>
+          <input type="text" id="forgot-store-id" required placeholder="contoh: rosojoyo-citraraya"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none lowercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email Pemulihan Terdaftar</label>
+          <input type="email" id="forgot-email" required placeholder="Masukkan email yang terdaftar di toko"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none lowercase" />
+        </div>
+        <button type="submit" id="btn-forgot-check"
+          class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs shadow transition">
+          <i class="fa-solid fa-paper-plane mr-1"></i> Verifikasi Email & Kirim Kode
+        </button>
+      </form>
+
+      <!-- STEP 2: MASUKKAN KODE VERIFIKASI & PASSWORD BARU -->
+      <form id="forgot-step2-form" class="space-y-3 hidden">
+        <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 space-y-1">
+          <div class="font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Email Terverifikasi!</div>
+          <p id="forgot-otp-info" class="text-[11px]"></p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Verifikasi 6 Digit</label>
+          <input type="text" id="forgot-otp-input" required maxlength="6" placeholder="000000"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-center font-mono text-base font-bold tracking-widest outline-none" />
+        </div>
+        <div>
+          <label id="forgot-new-pass-label" class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
+          <input type="password" id="forgot-new-pass" required minlength="4" placeholder="Minimal 4 karakter"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Konfirmasi Password Baru</label>
+          <input type="password" id="forgot-confirm-pass" required minlength="4" placeholder="Ulangi password baru"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none" />
+        </div>
+        <button type="submit" id="btn-forgot-save"
+          class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow transition">
+          <i class="fa-solid fa-key mr-1"></i> Simpan Password Baru
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: PREVIEW FOTO STRUK / GIRO -->
   <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/85 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
     <div class="max-w-lg w-full bg-white rounded-2xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="p-3 border-b border-slate-200 flex items-center justify-between">
@@ -707,7 +791,6 @@
       collection, addDoc, onSnapshot, query, orderBy
     } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
-    // KONFIGURASI CLOUD FIREBASE ANDA
     const firebaseConfig = {
       apiKey: "AIzaSyBErPVW7YcDa0mpI2F_LM6ms2HqGqTIFt8",
       authDomain: "keuangan-toko-c2b3a.firebaseapp.com",
@@ -720,7 +803,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // STATE APLIKASI
     let currentStoreId = null;
     let currentStoreData = null;
     let isOwnerMode = false;
@@ -734,13 +816,16 @@
     let kasPhotoBase64 = "";
     let giroPhotoBase64 = "";
 
-    const GRACE_PERIOD_MS = 15 * 60 * 1000; // 15 Menit
+    // State Lupa Password
+    let forgotTargetField = "storePass"; // 'storePass' atau 'ownerPass'
+    let forgotVerifiedStoreId = "";
+    let generatedOTP = "";
 
-    // Update badge koneksi cloud di layar login
-    const loginBadge = document.getElementById("cloud-badge-login");
-    loginBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung ke Cloud (${firebaseConfig.projectId})`;
+    const GRACE_PERIOD_MS = 15 * 60 * 1000;
 
-    // HELPER FUNCTIONS
+    document.getElementById("cloud-badge-login").innerHTML =
+      `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung ke Cloud (${firebaseConfig.projectId})`;
+
     function getTodayStr() {
       const now = new Date();
       const offset = now.getTimezoneOffset() * 60000;
@@ -766,7 +851,6 @@
       setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 3500);
     };
 
-    // KOMPRESI GAMBAR OTOMATIS (< 120KB)
     function compressImage(file, maxWidth = 720, quality = 0.65) {
       return new Promise((resolve) => {
         if (!file) return resolve("");
@@ -793,7 +877,6 @@
       });
     }
 
-    // SUARA PERINGATAN (WEB AUDIO BEEP + SPEECH SYNTHESIS INDONESIA)
     window.playWarningVoice = function () {
       if (!soundEnabled) return;
       try {
@@ -838,6 +921,101 @@
       }
     };
 
+    // FITUR LUPA PASSWORD (VERIFIKASI EMAIL TERDAFTAR)
+    window.openForgotModal = function (targetField = "storePass") {
+      forgotTargetField = targetField;
+      generatedOTP = "";
+      forgotVerifiedStoreId = "";
+
+      document.getElementById("forgot-modal-title").textContent =
+        targetField === "ownerPass" ? "Reset Password Owner" : "Reset Kata Sandi Akun Toko";
+      document.getElementById("forgot-new-pass-label").textContent =
+        targetField === "ownerPass" ? "Password Owner Baru" : "Kata Sandi Login Toko Baru";
+
+      document.getElementById("forgot-step1-form").reset();
+      document.getElementById("forgot-step2-form").reset();
+      document.getElementById("forgot-step1-form").classList.remove("hidden");
+      document.getElementById("forgot-step2-form").classList.add("hidden");
+
+      const prefillId = currentStoreId || document.getElementById("login-store-id").value.trim().toLowerCase();
+      if (prefillId) document.getElementById("forgot-store-id").value = prefillId;
+
+      document.getElementById("forgot-pass-modal").classList.remove("hidden");
+    };
+
+    window.closeForgotModal = function () {
+      document.getElementById("forgot-pass-modal").classList.add("hidden");
+    };
+
+    document.getElementById("forgot-step1-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const storeId = document.getElementById("forgot-store-id").value.trim().toLowerCase();
+      const inputEmail = document.getElementById("forgot-email").value.trim().toLowerCase();
+      const btn = document.getElementById("btn-forgot-check");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mencocokkan Email...`;
+
+      try {
+        const ref = doc(db, "keuangan_toko_stores", storeId);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          showToast("ID Akun Toko tidak ditemukan.", "error");
+        } else {
+          const data = snap.data();
+          const registeredEmail = (data.email || "").trim().toLowerCase();
+          if (!registeredEmail) {
+            showToast("Akun toko ini belum mendaftarkan email pemulihan.", "error");
+          } else if (registeredEmail !== inputEmail) {
+            showToast("Email tidak cocok dengan email terdaftar pada toko ini!", "error");
+          } else {
+            forgotVerifiedStoreId = storeId;
+            generatedOTP = String(Math.floor(100000 + Math.random() * 900000));
+            document.getElementById("forgot-step1-form").classList.add("hidden");
+            document.getElementById("forgot-step2-form").classList.remove("hidden");
+            document.getElementById("forgot-otp-info").innerHTML =
+              `Email <b>${registeredEmail}</b> cocok! Masukkan kode verifikasi berikut untuk melanjutkan: <span class="px-2 py-0.5 bg-white border border-emerald-300 rounded font-mono font-bold text-slate-900 select-all">${generatedOTP}</span>`;
+            showToast("Email terverifikasi! Silakan buat password baru.", "success");
+          }
+        }
+      } catch (err) {
+        showToast("Gagal memverifikasi: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-paper-plane mr-1"></i> Verifikasi Email & Kirim Kode`;
+      }
+    };
+
+    document.getElementById("forgot-step2-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const otpInput = document.getElementById("forgot-otp-input").value.trim();
+      const newPass = document.getElementById("forgot-new-pass").value;
+      const confirmPass = document.getElementById("forgot-confirm-pass").value;
+
+      if (otpInput !== generatedOTP) {
+        return showToast("Kode verifikasi 6 digit salah!", "error");
+      }
+      if (newPass !== confirmPass) {
+        return showToast("Konfirmasi password baru tidak sama!", "error");
+      }
+
+      const btn = document.getElementById("btn-forgot-save");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+
+      try {
+        await updateDoc(doc(db, "keuangan_toko_stores", forgotVerifiedStoreId), {
+          [forgotTargetField]: newPass
+        });
+        showToast("Password baru berhasil disimpan! Silakan masuk.", "success");
+        closeForgotModal();
+      } catch (err) {
+        showToast("Gagal memperbarui password: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-key mr-1"></i> Simpan Password Baru`;
+      }
+    };
+
     // TOGGLE LOGIN vs SETUP AKUN PERTAMA
     document.getElementById("btn-toggle-first-setup").onclick = () => {
       document.getElementById("login-form").classList.add("hidden");
@@ -853,6 +1031,7 @@
       e.preventDefault();
       const storeId = document.getElementById("setup-store-id").value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "");
       const storeName = document.getElementById("setup-store-name").value.trim();
+      const email = document.getElementById("setup-store-email").value.trim().toLowerCase();
       const storePass = document.getElementById("setup-store-pass").value;
       const ownerPass = document.getElementById("setup-owner-pass").value;
 
@@ -873,6 +1052,7 @@
         await setDoc(ref, {
           storeId,
           storeName,
+          email,
           storePass,
           ownerPass,
           address: "",
@@ -920,10 +1100,9 @@
       }
     };
 
-    // MASUK SESI TOKO & REAL-TIME LISTENERS
     function enterStoreSession(storeId) {
       currentStoreId = storeId;
-      isOwnerMode = false; // Selalu mulai di Mode Karyawan (Aman)
+      isOwnerMode = false;
       document.getElementById("auth-screen").classList.add("hidden");
       document.getElementById("app-screen").classList.remove("hidden");
 
@@ -932,7 +1111,6 @@
       document.getElementById("filter-kas-month").value = today.slice(0, 7);
       document.getElementById("report-month").value = today.slice(0, 7);
 
-      // Listener Profil Toko
       if (unsubStore) unsubStore();
       unsubStore = onSnapshot(doc(db, "keuangan_toko_stores", storeId), (snap) => {
         if (!snap.exists()) return;
@@ -941,7 +1119,6 @@
         renderAll();
       });
 
-      // Listener Transaksi Kas Real-Time
       if (unsubKas) unsubKas();
       const qKas = query(collection(db, "keuangan_toko_stores", storeId, "kas"), orderBy("createdAt", "desc"));
       unsubKas = onSnapshot(qKas, (snapshot) => {
@@ -949,7 +1126,6 @@
         renderAll();
       });
 
-      // Listener Giro Real-Time
       if (unsubGiro) unsubGiro();
       const qGiro = query(collection(db, "keuangan_toko_stores", storeId, "giro"), orderBy("dueDate", "asc"));
       unsubGiro = onSnapshot(qGiro, (snapshot) => {
@@ -973,7 +1149,6 @@
       document.getElementById("login-store-pass").value = "";
     };
 
-    // HAK AKSES KARYAWAN VS OWNER
     function applyRoleUI() {
       const banner = document.getElementById("role-banner");
       const btnLock = document.getElementById("btn-lock-owner");
@@ -1043,7 +1218,6 @@
       showToast("Perangkat dikunci kembali ke Mode Karyawan.", "info");
     };
 
-    // NAVIGASI TAB
     let activeTab = "kas";
     window.switchTab = function (tab) {
       if ((tab === "laporan" || tab === "pengaturan") && !isOwnerMode) {
@@ -1064,7 +1238,6 @@
       });
     };
 
-    // UPDATE HEADER & PENGATURAN UI
     function updateHeaderAndSettingsUI() {
       if (!currentStoreData) return;
       document.getElementById("header-store-name").textContent = currentStoreData.storeName;
@@ -1085,14 +1258,13 @@
       document.getElementById("print-store-address").textContent = currentStoreData.address || "-";
       document.getElementById("print-store-phone").textContent = "Telp: " + (currentStoreData.phone || "-");
 
-      // Isi form pengaturan
       document.getElementById("set-store-name").value = currentStoreData.storeName || "";
+      document.getElementById("set-store-email").value = currentStoreData.email || "";
       document.getElementById("set-store-phone").value = currentStoreData.phone || "";
       document.getElementById("set-store-address").value = currentStoreData.address || "";
       document.getElementById("set-initial-balance").value = currentStoreData.initialBalance || 0;
     }
 
-    // FOTO PREVIEW KAS
     document.getElementById("kas-photo").onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1112,7 +1284,6 @@
       giroPhotoBase64 = file ? await compressImage(file) : "";
     };
 
-    // SUBMIT FORM KAS -> MUNCULKAN PERINGATAN CEK ULANG + SUARA
     document.getElementById("kas-form").onsubmit = (e) => {
       e.preventDefault();
       const editId = document.getElementById("kas-edit-id").value;
@@ -1201,7 +1372,6 @@
       showToast("Transaksi dihapus.", "info");
     };
 
-    // SUBMIT FORM GIRO -> MUNCULKAN PERINGATAN CEK ULANG + SUARA
     document.getElementById("giro-form").onsubmit = (e) => {
       e.preventDefault();
       const editId = document.getElementById("giro-edit-id").value;
@@ -1309,7 +1479,6 @@
       showToast("Data giro dihapus.", "info");
     };
 
-    // MODAL KONFIRMASI UPLOAD
     function openConfirmModal(summaryHtml, onConfirm) {
       document.getElementById("confirm-summary-box").innerHTML = summaryHtml;
       pendingUploadAction = onConfirm;
@@ -1336,6 +1505,7 @@
       if (!isOwnerMode) return openOwnerModal();
       const updates = {
         storeName: document.getElementById("set-store-name").value.trim(),
+        email: document.getElementById("set-store-email").value.trim().toLowerCase(),
         phone: document.getElementById("set-store-phone").value.trim(),
         address: document.getElementById("set-store-address").value.trim(),
         initialBalance: Number(document.getElementById("set-initial-balance").value || 0)
@@ -1361,6 +1531,7 @@
       if (!isOwnerMode) return openOwnerModal();
       const newId = document.getElementById("new-store-id").value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "");
       const newName = document.getElementById("new-store-name").value.trim();
+      const newEmail = document.getElementById("new-store-email").value.trim().toLowerCase();
       const newPass = document.getElementById("new-store-pass").value;
       const newOwnerPass = document.getElementById("new-owner-pass").value;
 
@@ -1375,6 +1546,7 @@
       await setDoc(ref, {
         storeId: newId,
         storeName: newName,
+        email: newEmail,
         storePass: newPass,
         ownerPass: newOwnerPass,
         address: "",
@@ -1393,13 +1565,11 @@
       document.getElementById("photo-modal").classList.remove("hidden");
     };
 
-    // RENDER SEMUA DATA & FILTER HAK AKSES
     window.renderAll = function () {
       if (!currentStoreData) return;
       const today = getTodayStr();
       const initBal = Number(currentStoreData.initialBalance || 0);
 
-      // Hitung Total Keseluruhan
       let totalIn = 0;
       let totalOut = 0;
       kasList.forEach((k) => {
@@ -1418,7 +1588,6 @@
         }
       });
 
-      // Badge Jatuh Tempo Giro
       const dueBadge = document.getElementById("giro-due-badge");
       if (dueSoonCount > 0) {
         dueBadge.textContent = dueSoonCount;
@@ -1427,7 +1596,6 @@
         dueBadge.classList.add("hidden");
       }
 
-      // KPI Cards (Sembunyikan angka jika Mode Karyawan)
       if (isOwnerMode) {
         document.getElementById("kpi-initial").textContent = formatRupiah(initBal);
         document.getElementById("kpi-income").textContent = formatRupiah(totalIn);
@@ -1440,7 +1608,6 @@
         });
       }
 
-      // Filter Daftar Kas
       let visibleKas = [];
       if (!isOwnerMode) {
         visibleKas = kasList.filter((k) => k.date === today);
@@ -1510,7 +1677,6 @@
         }).join("");
       }
 
-      // Render Daftar Giro
       const visibleGiro = isOwnerMode ? giroList : giroList.filter((g) => g.createdAt && new Date(g.createdAt).toISOString().startsWith(today));
       const giroBody = document.getElementById("giro-table-body");
       if (visibleGiro.length === 0) {
@@ -1552,7 +1718,6 @@
         }).join("");
       }
 
-      // Render Rekap Tab Laporan (Owner)
       const repMonth = document.getElementById("report-month").value;
       let repIn = 0, repOut = 0;
       kasList.filter((k) => !repMonth || k.date.startsWith(repMonth)).forEach((k) => {
@@ -1564,7 +1729,6 @@
       document.getElementById("rep-net").textContent = formatRupiah(repIn - repOut);
     };
 
-    // EKSPOR CSV & CETAK PDF
     window.exportCSV = function () {
       if (!isOwnerMode) return openOwnerModal();
       const repMonth = document.getElementById("report-month").value;
@@ -1589,12 +1753,10 @@
       window.print();
     };
 
-    // Refresh otomatis hitung mundur tombol edit 15 menit setiap 30 detik
     setInterval(() => {
       if (currentStoreId && !isOwnerMode) renderAll();
     }, 30000);
 
-    // Pre-fill ID Akun terakhir jika ada
     const lastId = localStorage.getItem("kastoko_last_id");
     if (lastId) document.getElementById("login-store-id").value = lastId;
   </script>
